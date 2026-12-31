@@ -25,6 +25,7 @@ Rectangle {
         { type: "code",         dropCap: false, badge: "</>", title: "Code Block",     desc: "Formatted monospace code",        keywords: "code snippet pre fence" },
         { type: "divider",      dropCap: false, badge: "—",   title: "Divider",        desc: "Visual horizontal separator",     keywords: "divider hr line separator" },
         { type: "paragraph",    dropCap: true,  badge: "A",   title: "Drop Cap",       desc: "Editorial oversized first letter",keywords: "dropcap drop cap editorial" },
+        { type: "image",        dropCap: false, badge: "IMG", title: "Image",          desc: "Insert photo or screenshot",      keywords: "image img photo picture media" },
         { type: "taskBoard",    dropCap: false, badge: "▤",   title: "Task Board",     desc: "Kanban columns & cards",          keywords: "board kanban taskboard tasks" }
     ]
 

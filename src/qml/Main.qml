@@ -306,6 +306,9 @@ ApplicationWindow {
                             id: blockCanvas
                             anchors.fill: parent
                             visible: blockDocument.hasNote && !root.rawMarkdownMode
+                            onLightboxRequested: function(url, cap) {
+                                imageLightbox.open(url, cap)
+                            }
                         }
 
                         // Optional Raw Markdown Source View (Ctrl+Shift+M)
@@ -335,5 +338,10 @@ ApplicationWindow {
             onToggleNoteList: root.showNoteList = !root.showNoteList
             onToggleRawMode: root.toggleRawMarkdownMode()
         }
+    }
+
+    // Full-window Image Lightbox Overlay
+    ImageLightbox {
+        id: imageLightbox
     }
 }

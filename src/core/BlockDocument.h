@@ -101,6 +101,29 @@ public:
     Q_INVOKABLE void moveBlock(int fromRow, int toRow);
     Q_INVOKABLE void moveBlockRange(int fromRow, int count, int targetRow);
 
+    // Image block mutations
+    Q_INVOKABLE int insertImageAfter(int row, const QString &imagePath, const QString &caption = QString());
+    Q_INVOKABLE void replaceImage(int row, const QString &imagePath);
+    Q_INVOKABLE void updateImageProperties(int row, const QString &caption, int widthPercent,
+                                           const QString &align, bool mergeableResize = false);
+
+    // Task Board mutations (all undoable)
+    Q_INVOKABLE QVariantList taskBoardData(int row) const;
+    Q_INVOKABLE void addTaskColumn(int row, const QString &title);
+    Q_INVOKABLE void renameTaskColumn(int row, int colIndex, const QString &newTitle);
+    Q_INVOKABLE void deleteTaskColumn(int row, int colIndex);
+    Q_INVOKABLE void moveTaskColumn(int row, int fromCol, int toCol);
+    Q_INVOKABLE void addTaskCard(int row, int colIndex, const QString &title,
+                                 const QString &priority = QString(),
+                                 const QStringList &tags = QStringList(),
+                                 const QString &dueDate = QString());
+    Q_INVOKABLE void updateTaskCard(int row, int colIndex, int cardIndex, const QString &title,
+                                    const QString &priority, const QStringList &tags,
+                                    const QString &dueDate);
+    Q_INVOKABLE void toggleTaskCard(int row, int colIndex, int cardIndex);
+    Q_INVOKABLE void deleteTaskCard(int row, int colIndex, int cardIndex);
+    Q_INVOKABLE void moveTaskCard(int row, int fromCol, int fromCard, int toCol, int toCard);
+
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
 
@@ -133,6 +156,8 @@ private:
     friend class SetIndentCommand;
     friend class SetCodeLanguageCommand;
     friend class MoveBlockRangeCommand;
+    friend class UpdateImageCommand;
+    friend class UpdateTaskBoardCommand;
 
     // Low-level internal operations called only by QUndoCommand subclasses
     void applyBlockTextInternal(int row, const QString &text, bool bumpRevision);

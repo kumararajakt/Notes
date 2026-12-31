@@ -39,6 +39,14 @@ add_library(notes_core STATIC
     src/core/InlineFormatController.cpp
     src/core/MarkdownCodec.h
     src/core/MarkdownCodec.cpp
+    src/core/TaskBoardModel.h
+    src/core/TaskBoardModel.cpp
+    src/items/DropCapParagraphItem.h
+    src/items/DropCapParagraphItem.cpp
+    src/storage/AsyncImageProvider.h
+    src/storage/AsyncImageProvider.cpp
+    src/storage/ImageAssetManager.h
+    src/storage/ImageAssetManager.cpp
     src/storage/IndexDatabase.h
     src/storage/IndexDatabase.cpp
     src/storage/VaultManager.h
@@ -92,9 +100,13 @@ set_source_files_properties(src/qml/editor/SlashCommandMenu.qml PROPERTIES QT_RE
 set_source_files_properties(src/qml/editor/FloatingFormatBar.qml PROPERTIES QT_RESOURCE_ALIAS FloatingFormatBar.qml)
 set_source_files_properties(src/qml/editor/RawMarkdownView.qml PROPERTIES QT_RESOURCE_ALIAS RawMarkdownView.qml)
 set_source_files_properties(src/qml/editor/blocks/TextBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS TextBlockDelegate.qml)
+set_source_files_properties(src/qml/editor/blocks/DropCapBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS DropCapBlockDelegate.qml)
+set_source_files_properties(src/qml/editor/blocks/ImageBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS ImageBlockDelegate.qml)
+set_source_files_properties(src/qml/editor/blocks/TaskBoardBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS TaskBoardBlockDelegate.qml)
 set_source_files_properties(src/qml/editor/blocks/QuoteBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS QuoteBlockDelegate.qml)
 set_source_files_properties(src/qml/editor/blocks/CodeBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS CodeBlockDelegate.qml)
 set_source_files_properties(src/qml/editor/blocks/DividerBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS DividerBlockDelegate.qml)
+set_source_files_properties(src/qml/overlays/ImageLightbox.qml PROPERTIES QT_RESOURCE_ALIAS ImageLightbox.qml)
 
 qt_add_qml_module(NotesApp
     URI Notes
@@ -115,9 +127,13 @@ qt_add_qml_module(NotesApp
         src/qml/editor/FloatingFormatBar.qml
         src/qml/editor/RawMarkdownView.qml
         src/qml/editor/blocks/TextBlockDelegate.qml
+        src/qml/editor/blocks/DropCapBlockDelegate.qml
+        src/qml/editor/blocks/ImageBlockDelegate.qml
+        src/qml/editor/blocks/TaskBoardBlockDelegate.qml
         src/qml/editor/blocks/QuoteBlockDelegate.qml
         src/qml/editor/blocks/CodeBlockDelegate.qml
         src/qml/editor/blocks/DividerBlockDelegate.qml
+        src/qml/overlays/ImageLightbox.qml
 )
 
 target_link_libraries(NotesApp PRIVATE

@@ -161,25 +161,6 @@ Item {
             }
         }
 
-        // Phase 2 Drop Cap indicator chip (full wrapped QTextLayout Drop Cap lands in Phase 3)
-        Rectangle {
-            visible: root.blockType === "paragraph" && root.dropCap
-            Layout.preferredWidth: 34
-            Layout.preferredHeight: 38
-            Layout.alignment: Qt.AlignTop
-            radius: 6
-            color: Theme.accentSoft
-
-            Label {
-                anchors.centerIn: parent
-                text: edit.length > 0 ? edit.getText(0, 1).toUpperCase() : "A"
-                font.family: Theme.fontSerif
-                font.pixelSize: 24
-                font.weight: Font.DemiBold
-                color: Theme.accent
-            }
-        }
-
         // Editable Rich Text Area
         TextEdit {
             id: edit
@@ -339,6 +320,11 @@ Item {
                             event.accepted = true
                             return
                         }
+                    }
+                    if (event.key === Qt.Key_V && !shift && imageAssetManager.clipboardHasImage()) {
+                        if (root.canvas) root.canvas.pasteClipboardImage(root.blockIndex)
+                        event.accepted = true
+                        return
                     }
                     if (event.key === Qt.Key_Z && !shift) {
                         blockDocument.undo()

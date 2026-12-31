@@ -17,11 +17,14 @@ Item {
     property string codeLanguage: ""
     property string imagePath: ""
     property string imageCaption: ""
+    property int imageWidthPercent: 100
+    property string imageAlign: "center"
     property string taskBoardSummary: ""
     property var canvas: null
 
     readonly property int gutterWidth: 52
     readonly property string delegateCategory: {
+        if (blockType === "paragraph" && dropCap) return "dropCap"
         if (blockType === "quote") return "quote"
         if (blockType === "code") return "code"
         if (blockType === "divider") return "divider"
@@ -163,12 +166,23 @@ Item {
         anchors.top: parent.top
 
         sourceComponent: {
+            if (wrapper.delegateCategory === "dropCap") return dropCapComp
             if (wrapper.delegateCategory === "quote") return quoteComp
             if (wrapper.delegateCategory === "code") return codeComp
             if (wrapper.delegateCategory === "divider") return dividerComp
-            if (wrapper.delegateCategory === "image") return imagePreviewComp
-            if (wrapper.delegateCategory === "taskBoard") return taskBoardPreviewComp
+            if (wrapper.delegateCategory === "image") return imageComp
+            if (wrapper.delegateCategory === "taskBoard") return taskBoardComp
             return textComp
+        }
+    }
+
+    Component {
+        id: dropCapComp
+        DropCapBlockDelegate {
+            blockIndex: wrapper.blockIndex
+            markdownText: wrapper.markdownText
+            revision: wrapper.revision
+            canvas: wrapper.canvas
         }
     }
 
@@ -216,63 +230,23 @@ Item {
         }
     }
 
-    // Clean placeholders for Phase 3 rich blocks (upgraded to full interactive delegates in Phase 3)
     Component {
-        id: imagePreviewComp
-        Rectangle {
-            implicitHeight: 56
-            radius: Theme.radiusMedium
-            color: Theme.hoverBg
-            border.width: 1
-            border.color: Theme.borderSubtle
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: 12
-                spacing: 10
-                Label {
-                    text: "Image"
-                    font.weight: Font.DemiBold
-                    font.pixelSize: 12
-                    color: Theme.accent
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: wrapper.imageCaption.length > 0 ? (wrapper.imageCaption + " (" + wrapper.imagePath + ")") : wrapper.imagePath
-                    font.pixelSize: 12
-                    color: Theme.textSecondary
-                    elide: Text.ElideMiddle
-                }
-            }
+        id: imageComp
+        ImageBlockDelegate {
+            blockIndex: wrapper.blockIndex
+            imagePath: wrapper.imagePath
+            imageCaption: wrapper.imageCaption
+            imageWidthPercent: wrapper.imageWidthPercent
+            imageAlign: wrapper.imageAlign
+            canvas: wrapper.canvas
         }
     }
 
     Component {
-        id: taskBoardPreviewComp
-        Rectangle {
-            implicitHeight: 62
-            radius: Theme.radiusMedium
-            color: Theme.hoverBg
-            border.width: 1
-            border.color: Theme.borderSubtle
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: 12
-                spacing: 10
-                Label {
-                    text: "Task Board"
-                    font.weight: Font.DemiBold
-                    font.pixelSize: 13
-                    color: Theme.accent
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: wrapper.taskBoardSummary
-                    font.pixelSize: 12
-                    color: Theme.textSecondary
-                }
-            }
+        id: taskBoardComp
+        TaskBoardBlockDelegate {
+            blockIndex: wrapper.blockIndex
+            canvas: wrapper.canvas
         }
     }
 }

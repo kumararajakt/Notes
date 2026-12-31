@@ -1,10 +1,13 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import Notes 1.0
 
 Item {
     id: canvas
+
+    signal lightboxRequested(string imageUrl, string caption)
 
     readonly property int maxPageWidth: 740
     readonly property int gutterWidth: 52
@@ -23,6 +26,42 @@ Item {
 
     property int pendingFocusRow: -1
     property int pendingFocusCursor: 0
+    property int imagePickerInsertAfterRow: -1
+    property int imagePickerReplaceRow: -1
+
+    function openLightbox(imageUrl, caption) {
+        lightboxRequested(imageUrl, caption)
+    }
+
+    function openImagePicker(afterRow, replaceRow) {
+        imagePickerInsertAfterRow = afterRow
+        imagePickerReplaceRow = (replaceRow !== undefined) ? replaceRow : -1
+        imagePickerDialog.open()
+    }
+
+    function pasteClipboardImage(afterRow) {
+        const rel = imageAssetManager.importClipboardImage()
+        if (rel.length > 0) {
+            blockDocument.insertImageAfter(afterRow, rel, "")
+            return true
+        }
+        return false
+    }
+
+    FileDialog {
+        id: imagePickerDialog
+        title: "Choose Image"
+        nameFilters: ["Image files (*.png *.jpg *.jpeg *.webp *.gif *.svg *.bmp)"]
+        onAccepted: {
+            const rel = imageAssetManager.importImageFile(selectedFile.toString())
+            if (rel.length === 0) return
+            if (canvas.imagePickerReplaceRow >= 0) {
+                blockDocument.replaceImage(canvas.imagePickerReplaceRow, rel)
+            } else {
+                blockDocument.insertImageAfter(canvas.imagePickerInsertAfterRow, rel, "")
+            }
+        }
+    }
 
     function setActiveEditor(row, edit, ctrl) {
         activeBlockIndex = row
@@ -257,6 +296,8 @@ Item {
             required property string codeLanguage
             required property string imagePath
             required property string imageCaption
+            required property int imageWidthPercent
+            required property string imageAlign
             required property string taskBoardSummary
 
             width: listView.width
@@ -281,6 +322,8 @@ Item {
                 codeLanguage: slot.codeLanguage
                 imagePath: slot.imagePath
                 imageCaption: slot.imageCaption
+                imageWidthPercent: slot.imageWidthPercent
+                imageAlign: slot.imageAlign
                 taskBoardSummary: slot.taskBoardSummary
                 canvas: canvas
             }
@@ -297,6 +340,14 @@ Item {
             canvas.closeSlashMenu()
 
             if (targetIdx < 0) return
+
+            if (blockType === "image") {
+                if (replace) {
+                    blockDocument.updateBlockText(targetIdx, "", false)
+                }
+                canvas.openImagePicker(targetIdx, -1)
+                return
+            }
 
             if (replace) {
                 blockDocument.convertBlockType(targetIdx, blockType, "", true)

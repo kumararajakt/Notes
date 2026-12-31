@@ -1,8 +1,14 @@
 #include "core/BlockDocument.h"
 #include "core/InlineFormatController.h"
+#include "core/MarkdownCodec.h"
+#include "core/TaskBoardModel.h"
+#include "storage/ImageAssetManager.h"
+#include "storage/VaultManager.h"
 
 #include <QElapsedTimer>
+#include <QImage>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QtTest>
@@ -190,6 +196,89 @@ private slots:
 
         QVERIFY2(loadMs < 250, qPrintable(QStringLiteral("1000-block load took %1 ms").arg(loadMs)));
         QVERIFY2(editMs < 50, qPrintable(QStringLiteral("1000-block edits/reorders took %1 ms").arg(editMs)));
+    }
+
+    void testTaskBoardMutationsAndUndoRedo()
+    {
+        BlockDocument doc;
+        doc.loadFromMarkdown(QStringLiteral("Intro\n"));
+        const int boardRow = doc.insertBlockAfter(0, QStringLiteral("taskBoard"));
+        QCOMPARE(doc.blockAt(boardRow).type, BlockType::TaskBoard);
+
+        TaskBoardModel board;
+        board.setDocument(&doc);
+        board.setBlockIndex(boardRow);
+        QCOMPARE(board.columns().size(), 3); // To Do, In Progress, Done
+
+        board.addCard(0, QStringLiteral("Build Kanban"), QStringLiteral("high"), {QStringLiteral("ui")}, QStringLiteral("2027-02-01"));
+        board.addCard(0, QStringLiteral("Write tests"));
+        QCOMPARE(doc.blockAt(boardRow).boardColumns[0].cards.size(), 2);
+
+        // Move card 0 from "To Do" (col 0) to "Done" (col 2) and check it off
+        board.moveCard(0, 0, 2, 0);
+        QCOMPARE(doc.blockAt(boardRow).boardColumns[0].cards.size(), 1);
+        QCOMPARE(doc.blockAt(boardRow).boardColumns[2].cards.size(), 1);
+        board.toggleCard(2, 0);
+        QVERIFY(doc.blockAt(boardRow).boardColumns[2].cards[0].completed);
+
+        // Markdown serialization stays crisp and human-readable
+        const QString md = doc.toRawMarkdown();
+        QVERIFY(md.contains(QStringLiteral("```taskboard")));
+        QVERIFY(md.contains(QStringLiteral("- [x] Build Kanban #ui !high ^2027-02-01")));
+
+        // Undo unchecks and moves card back
+        doc.undo();
+        QVERIFY(!doc.blockAt(boardRow).boardColumns[2].cards[0].completed);
+        doc.undo();
+        QCOMPARE(doc.blockAt(boardRow).boardColumns[0].cards.size(), 2);
+        QCOMPARE(doc.blockAt(boardRow).boardColumns[2].cards.size(), 0);
+    }
+
+    void testImageImportDeduplicationResizeAndSelfContainedExport()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        VaultManager vm;
+        QVERIFY(vm.openVault(dir.path()));
+
+        // Create a real tiny 4x4 PNG outside the vault to import
+        const QString srcPng = dir.filePath(QStringLiteral("sample-photo.png"));
+        QImage img(4, 4, QImage::Format_ARGB32);
+        img.fill(Qt::blue);
+        QVERIFY(img.save(srcPng, "PNG"));
+
+        ImageAssetManager assets(&vm);
+        const QString rel1 = assets.importImageFile(srcPng);
+        const QString rel2 = assets.importImageFile(srcPng);
+        QVERIFY(rel1.startsWith(QStringLiteral("assets/sample-photo-")));
+        QCOMPARE(rel1, rel2); // SHA-256 deduplication avoids duplicate files
+
+        // Insert & resize image inside BlockDocument
+        BlockDocument doc(&vm);
+        const QString notePath = vm.createNote(QString(), QStringLiteral("Photo Note"));
+        QVERIFY(doc.loadNote(notePath));
+        const int imgRow = doc.insertImageAfter(0, rel1, QStringLiteral("Blue square"));
+        doc.updateImageProperties(imgRow, QStringLiteral("Blue square"), 75, QStringLiteral("left"), true);
+        QVERIFY(doc.saveNow());
+
+        const QString raw = doc.toRawMarkdown();
+        QVERIFY(raw.contains(QStringLiteral("![Blue square](%1)").arg(rel1)));
+        QVERIFY(raw.contains(QStringLiteral("<!-- image: width=75% align=left -->")));
+
+        // Export as self-contained Markdown and verify MarkdownCodec reads Base64 reference cleanly
+        const QString selfContained = assets.exportSelfContainedMarkdown(raw);
+        QVERIFY(selfContained.contains(QStringLiteral("![Blue square][img-1]")));
+        QVERIFY(selfContained.contains(QStringLiteral("[img-1]: data:image/png;base64,")));
+
+        const ParsedNote reparsed = MarkdownCodec::parse(selfContained);
+        const auto it = std::find_if(reparsed.blocks.cbegin(), reparsed.blocks.cend(), [](const Block &b) {
+            return b.type == BlockType::Image;
+        });
+        QVERIFY(it != reparsed.blocks.cend());
+        QVERIFY(it->imagePath.startsWith(QStringLiteral("data:image/png;base64,")));
+        QCOMPARE(it->imageWidthPercent, 75);
+        QCOMPARE(it->imageAlign, QStringLiteral("left"));
     }
 };
 

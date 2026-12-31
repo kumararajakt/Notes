@@ -13,7 +13,8 @@ class BlockDocument;
 // Command IDs for QUndoCommand::mergeWith()
 enum CommandId {
     CmdUpdateText = 1001,
-    CmdUpdateTitle = 1002
+    CmdUpdateTitle = 1002,
+    CmdUpdateImage = 1003
 };
 
 class UpdateTextCommand : public QUndoCommand
@@ -214,6 +215,51 @@ private:
     int m_fromRow;
     int m_count;
     int m_targetRow; // Insertion index in original list coordinates
+};
+
+class UpdateImageCommand : public QUndoCommand
+{
+public:
+    UpdateImageCommand(BlockDocument *doc,
+                       uint64_t blockId,
+                       const QString &newPath,
+                       const QString &newCaption,
+                       int newWidthPercent,
+                       const QString &newAlign,
+                       bool mergeableResize = false);
+
+    void undo() override;
+    void redo() override;
+    int id() const override { return m_mergeableResize ? CmdUpdateImage : -1; }
+    bool mergeWith(const QUndoCommand *other) override;
+
+private:
+    BlockDocument *m_doc;
+    uint64_t m_blockId;
+    QString m_oldPath, m_newPath;
+    QString m_oldCaption, m_newCaption;
+    int m_oldWidth = 100, m_newWidth = 100;
+    QString m_oldAlign, m_newAlign;
+    bool m_mergeableResize = false;
+};
+
+class UpdateTaskBoardCommand : public QUndoCommand
+{
+public:
+    UpdateTaskBoardCommand(BlockDocument *doc,
+                           uint64_t blockId,
+                           QVector<TaskColumn> oldColumns,
+                           QVector<TaskColumn> newColumns,
+                           const QString &label = QStringLiteral("Edit Task Board"));
+
+    void undo() override;
+    void redo() override;
+
+private:
+    BlockDocument *m_doc;
+    uint64_t m_blockId;
+    QVector<TaskColumn> m_oldColumns;
+    QVector<TaskColumn> m_newColumns;
 };
 
 } // namespace notes

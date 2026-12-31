@@ -391,4 +391,107 @@ void MoveBlockRangeCommand::redo()
     m_doc->moveBlockRangeInternal(m_fromRow, m_count, m_targetRow);
 }
 
+// --- UpdateImageCommand ---
+
+UpdateImageCommand::UpdateImageCommand(BlockDocument *doc,
+                                       uint64_t blockId,
+                                       const QString &newPath,
+                                       const QString &newCaption,
+                                       int newWidthPercent,
+                                       const QString &newAlign,
+                                       bool mergeableResize)
+    : QUndoCommand(QStringLiteral("Update Image"))
+    , m_doc(doc)
+    , m_blockId(blockId)
+    , m_newPath(newPath)
+    , m_newCaption(newCaption)
+    , m_newWidth(std::clamp(newWidthPercent, 20, 100))
+    , m_newAlign(newAlign)
+    , m_mergeableResize(mergeableResize)
+{
+    const int row = m_doc->findRowByBlockId(m_blockId);
+    if (row >= 0) {
+        const Block &b = m_doc->blockAt(row);
+        m_oldPath = b.imagePath;
+        m_oldCaption = b.imageCaption;
+        m_oldWidth = b.imageWidthPercent;
+        m_oldAlign = b.imageAlign;
+    }
+}
+
+void UpdateImageCommand::undo()
+{
+    const int row = m_doc->findRowByBlockId(m_blockId);
+    if (row >= 0) {
+        Block b = m_doc->blockAt(row);
+        b.imagePath = m_oldPath;
+        b.imageCaption = m_oldCaption;
+        b.imageWidthPercent = m_oldWidth;
+        b.imageAlign = m_oldAlign;
+        m_doc->replaceBlockInternal(row, b);
+    }
+}
+
+void UpdateImageCommand::redo()
+{
+    const int row = m_doc->findRowByBlockId(m_blockId);
+    if (row >= 0) {
+        Block b = m_doc->blockAt(row);
+        b.imagePath = m_newPath;
+        b.imageCaption = m_newCaption;
+        b.imageWidthPercent = m_newWidth;
+        b.imageAlign = m_newAlign;
+        m_doc->replaceBlockInternal(row, b);
+    }
+}
+
+bool UpdateImageCommand::mergeWith(const QUndoCommand *other)
+{
+    if (!m_mergeableResize || other->id() != CmdUpdateImage) {
+        return false;
+    }
+    const auto *rhs = static_cast<const UpdateImageCommand *>(other);
+    if (rhs->m_blockId != m_blockId) {
+        return false;
+    }
+    m_newWidth = rhs->m_newWidth;
+    m_newAlign = rhs->m_newAlign;
+    return true;
+}
+
+// --- UpdateTaskBoardCommand ---
+
+UpdateTaskBoardCommand::UpdateTaskBoardCommand(BlockDocument *doc,
+                                               uint64_t blockId,
+                                               QVector<TaskColumn> oldColumns,
+                                               QVector<TaskColumn> newColumns,
+                                               const QString &label)
+    : QUndoCommand(label)
+    , m_doc(doc)
+    , m_blockId(blockId)
+    , m_oldColumns(std::move(oldColumns))
+    , m_newColumns(std::move(newColumns))
+{
+}
+
+void UpdateTaskBoardCommand::undo()
+{
+    const int row = m_doc->findRowByBlockId(m_blockId);
+    if (row >= 0) {
+        Block b = m_doc->blockAt(row);
+        b.boardColumns = m_oldColumns;
+        m_doc->replaceBlockInternal(row, b);
+    }
+}
+
+void UpdateTaskBoardCommand::redo()
+{
+    const int row = m_doc->findRowByBlockId(m_blockId);
+    if (row >= 0) {
+        Block b = m_doc->blockAt(row);
+        b.boardColumns = m_newColumns;
+        m_doc->replaceBlockInternal(row, b);
+    }
+}
+
 } // namespace notes

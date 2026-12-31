@@ -6,6 +6,7 @@
 
 #include <QRegularExpression>
 #include <QSet>
+#include <QUuid>
 #include <algorithm>
 
 namespace notes {
@@ -474,6 +475,227 @@ void BlockDocument::moveBlockRange(int fromRow, int count, int targetRow)
     m_undoStack.push(new MoveBlockRangeCommand(this, fromRow, count, targetRow));
 }
 
+int BlockDocument::insertImageAfter(int row, const QString &imagePath, const QString &caption)
+{
+    if (imagePath.trimmed().isEmpty()) {
+        return -1;
+    }
+    const int insertRow = std::clamp(row + 1, 0, static_cast<int>(m_blocks.size()));
+    Block img = Block::makeDefault(BlockType::Image);
+    img.imagePath = imagePath.trimmed();
+    img.imageCaption = caption.trimmed();
+
+    m_undoStack.beginMacro(QStringLiteral("Insert Image"));
+    m_undoStack.push(new InsertBlockCommand(this, insertRow, std::move(img), false));
+    // Ensure a paragraph follows when inserting at end of document so user can keep writing
+    if (insertRow == m_blocks.size() - 1) {
+        m_undoStack.push(new InsertBlockCommand(this, insertRow + 1, Block::makeDefault(BlockType::Paragraph), true));
+    }
+    m_undoStack.endMacro();
+    return insertRow;
+}
+
+void BlockDocument::replaceImage(int row, const QString &imagePath)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::Image || imagePath.trimmed().isEmpty()) {
+        return;
+    }
+    const Block &b = m_blocks[row];
+    m_undoStack.push(new UpdateImageCommand(
+        this, b.id, imagePath.trimmed(), b.imageCaption, b.imageWidthPercent, b.imageAlign, false));
+}
+
+void BlockDocument::updateImageProperties(int row,
+                                          const QString &caption,
+                                          int widthPercent,
+                                          const QString &align,
+                                          bool mergeableResize)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::Image) {
+        return;
+    }
+    const Block &b = m_blocks[row];
+    const int clampedW = std::clamp(widthPercent, 20, 100);
+    const QString normAlign = align.trimmed().isEmpty() ? b.imageAlign : align.trimmed().toLower();
+    if (b.imageCaption == caption && b.imageWidthPercent == clampedW && b.imageAlign == normAlign) {
+        return;
+    }
+    m_undoStack.push(new UpdateImageCommand(
+        this, b.id, b.imagePath, caption, clampedW, normAlign, mergeableResize));
+}
+
+QVariantList BlockDocument::taskBoardData(int row) const
+{
+    QVariantList colsOut;
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::TaskBoard) {
+        return colsOut;
+    }
+
+    for (const TaskColumn &col : m_blocks[row].boardColumns) {
+        QVariantList cardsOut;
+        for (const TaskCard &card : col.cards) {
+            cardsOut.append(QVariantMap{
+                {QStringLiteral("id"), card.id},
+                {QStringLiteral("title"), card.title},
+                {QStringLiteral("completed"), card.completed},
+                {QStringLiteral("priority"), card.priority},
+                {QStringLiteral("tags"), card.tags},
+                {QStringLiteral("dueDate"), card.dueDate}
+            });
+        }
+        colsOut.append(QVariantMap{
+            {QStringLiteral("id"), col.id},
+            {QStringLiteral("title"), col.title},
+            {QStringLiteral("cards"), cardsOut}
+        });
+    }
+    return colsOut;
+}
+
+void BlockDocument::addTaskColumn(int row, const QString &title)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::TaskBoard) return;
+    const QString clean = title.trimmed().isEmpty() ? QStringLiteral("New Column") : title.trimmed();
+    QVector<TaskColumn> next = m_blocks[row].boardColumns;
+    TaskColumn col;
+    col.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    col.title = clean;
+    next.append(std::move(col));
+    m_undoStack.push(new UpdateTaskBoardCommand(this, m_blocks[row].id, m_blocks[row].boardColumns, std::move(next), QStringLiteral("Add Column")));
+}
+
+void BlockDocument::renameTaskColumn(int row, int colIndex, const QString &newTitle)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::TaskBoard) return;
+    if (colIndex < 0 || colIndex >= m_blocks[row].boardColumns.size()) return;
+    const QString clean = newTitle.trimmed();
+    if (clean.isEmpty() || clean == m_blocks[row].boardColumns[colIndex].title) return;
+
+    QVector<TaskColumn> next = m_blocks[row].boardColumns;
+    next[colIndex].title = clean;
+    m_undoStack.push(new UpdateTaskBoardCommand(this, m_blocks[row].id, m_blocks[row].boardColumns, std::move(next), QStringLiteral("Rename Column")));
+}
+
+void BlockDocument::deleteTaskColumn(int row, int colIndex)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::TaskBoard) return;
+    if (colIndex < 0 || colIndex >= m_blocks[row].boardColumns.size() || m_blocks[row].boardColumns.size() <= 1) return;
+
+    QVector<TaskColumn> next = m_blocks[row].boardColumns;
+    next.removeAt(colIndex);
+    m_undoStack.push(new UpdateTaskBoardCommand(this, m_blocks[row].id, m_blocks[row].boardColumns, std::move(next), QStringLiteral("Delete Column")));
+}
+
+void BlockDocument::moveTaskColumn(int row, int fromCol, int toCol)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::TaskBoard) return;
+    const int n = static_cast<int>(m_blocks[row].boardColumns.size());
+    if (fromCol < 0 || fromCol >= n || toCol < 0 || toCol >= n || fromCol == toCol) return;
+
+    QVector<TaskColumn> next = m_blocks[row].boardColumns;
+    TaskColumn col = std::move(next[fromCol]);
+    next.removeAt(fromCol);
+    next.insert(toCol, std::move(col));
+    m_undoStack.push(new UpdateTaskBoardCommand(this, m_blocks[row].id, m_blocks[row].boardColumns, std::move(next), QStringLiteral("Move Column")));
+}
+
+void BlockDocument::addTaskCard(int row,
+                                int colIndex,
+                                const QString &title,
+                                const QString &priority,
+                                const QStringList &tags,
+                                const QString &dueDate)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::TaskBoard) return;
+    if (colIndex < 0 || colIndex >= m_blocks[row].boardColumns.size()) return;
+    const QString clean = title.trimmed();
+    if (clean.isEmpty()) return;
+
+    QVector<TaskColumn> next = m_blocks[row].boardColumns;
+    TaskCard card;
+    card.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    card.title = clean;
+    card.priority = priority.trimmed().toLower();
+    card.dueDate = dueDate.trimmed();
+    for (const QString &t : tags) {
+        QString ct = t.trimmed().toLower();
+        while (ct.startsWith(QLatin1Char('#'))) ct.remove(0, 1);
+        if (!ct.isEmpty() && !card.tags.contains(ct)) card.tags.append(ct);
+    }
+    next[colIndex].cards.append(std::move(card));
+    m_undoStack.push(new UpdateTaskBoardCommand(this, m_blocks[row].id, m_blocks[row].boardColumns, std::move(next), QStringLiteral("Add Task")));
+}
+
+void BlockDocument::updateTaskCard(int row,
+                                   int colIndex,
+                                   int cardIndex,
+                                   const QString &title,
+                                   const QString &priority,
+                                   const QStringList &tags,
+                                   const QString &dueDate)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::TaskBoard) return;
+    if (colIndex < 0 || colIndex >= m_blocks[row].boardColumns.size()) return;
+    if (cardIndex < 0 || cardIndex >= m_blocks[row].boardColumns[colIndex].cards.size()) return;
+
+    QVector<TaskColumn> next = m_blocks[row].boardColumns;
+    TaskCard &card = next[colIndex].cards[cardIndex];
+    if (!title.trimmed().isEmpty()) card.title = title.trimmed();
+    card.priority = priority.trimmed().toLower();
+    card.dueDate = dueDate.trimmed();
+    card.tags.clear();
+    for (const QString &t : tags) {
+        QString ct = t.trimmed().toLower();
+        while (ct.startsWith(QLatin1Char('#'))) ct.remove(0, 1);
+        if (!ct.isEmpty() && !card.tags.contains(ct)) card.tags.append(ct);
+    }
+    m_undoStack.push(new UpdateTaskBoardCommand(this, m_blocks[row].id, m_blocks[row].boardColumns, std::move(next), QStringLiteral("Edit Task")));
+}
+
+void BlockDocument::toggleTaskCard(int row, int colIndex, int cardIndex)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::TaskBoard) return;
+    if (colIndex < 0 || colIndex >= m_blocks[row].boardColumns.size()) return;
+    if (cardIndex < 0 || cardIndex >= m_blocks[row].boardColumns[colIndex].cards.size()) return;
+
+    QVector<TaskColumn> next = m_blocks[row].boardColumns;
+    next[colIndex].cards[cardIndex].completed = !next[colIndex].cards[cardIndex].completed;
+    m_undoStack.push(new UpdateTaskBoardCommand(this, m_blocks[row].id, m_blocks[row].boardColumns, std::move(next), QStringLiteral("Toggle Task")));
+}
+
+void BlockDocument::deleteTaskCard(int row, int colIndex, int cardIndex)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::TaskBoard) return;
+    if (colIndex < 0 || colIndex >= m_blocks[row].boardColumns.size()) return;
+    if (cardIndex < 0 || cardIndex >= m_blocks[row].boardColumns[colIndex].cards.size()) return;
+
+    QVector<TaskColumn> next = m_blocks[row].boardColumns;
+    next[colIndex].cards.removeAt(cardIndex);
+    m_undoStack.push(new UpdateTaskBoardCommand(this, m_blocks[row].id, m_blocks[row].boardColumns, std::move(next), QStringLiteral("Delete Task")));
+}
+
+void BlockDocument::moveTaskCard(int row, int fromCol, int fromCard, int toCol, int toCard)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::TaskBoard) return;
+    const int nCols = static_cast<int>(m_blocks[row].boardColumns.size());
+    if (fromCol < 0 || fromCol >= nCols || toCol < 0 || toCol >= nCols) return;
+    if (fromCard < 0 || fromCard >= m_blocks[row].boardColumns[fromCol].cards.size()) return;
+
+    QVector<TaskColumn> next = m_blocks[row].boardColumns;
+    TaskCard card = std::move(next[fromCol].cards[fromCard]);
+    next[fromCol].cards.removeAt(fromCard);
+
+    int destIdx = (toCard < 0) ? static_cast<int>(next[toCol].cards.size())
+                               : std::clamp(toCard, 0, static_cast<int>(next[toCol].cards.size()));
+    if (fromCol == toCol && fromCard < destIdx) {
+        --destIdx;
+    }
+    destIdx = std::clamp(destIdx, 0, static_cast<int>(next[toCol].cards.size()));
+    next[toCol].cards.insert(destIdx, std::move(card));
+
+    m_undoStack.push(new UpdateTaskBoardCommand(this, m_blocks[row].id, m_blocks[row].boardColumns, std::move(next), QStringLiteral("Move Task")));
+}
+
 void BlockDocument::undo()
 {
     if (m_undoStack.canUndo()) {
@@ -635,6 +857,23 @@ void BlockDocument::recomputeWordCountAndInlineTags()
     static const QRegularExpression wsRe(QStringLiteral(R"(\s+)"));
 
     for (const Block &b : m_blocks) {
+        if (b.type == BlockType::TaskBoard) {
+            for (const TaskColumn &col : b.boardColumns) {
+                for (const TaskCard &card : col.cards) {
+                    if (!card.title.trimmed().isEmpty()) {
+                        totalWords += card.title.trimmed().split(wsRe, Qt::SkipEmptyParts).size();
+                    }
+                    for (const QString &t : card.tags) {
+                        const QString norm = t.toLower();
+                        if (!seenTags.contains(norm)) {
+                            seenTags.insert(norm);
+                            newInlineTags.append(norm);
+                        }
+                    }
+                }
+            }
+            continue;
+        }
         if (!b.isTextBlock() || b.markdownText.isEmpty()) {
             continue;
         }

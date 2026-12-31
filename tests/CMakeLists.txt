@@ -14,5 +14,6 @@ endfunction()
 
 add_notes_test(test_markdown_codec test_markdown_codec.cpp)
 add_notes_test(test_block_document test_block_document.cpp)
+add_notes_test(test_dropcap_layout test_dropcap_layout.cpp)
 add_notes_test(test_index_database test_index_database.cpp)
 add_notes_test(test_vault_manager test_vault_manager.cpp)

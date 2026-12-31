@@ -1,6 +1,10 @@
 #include "core/BlockDocument.h"
 #include "core/InlineFormatController.h"
+#include "core/TaskBoardModel.h"
+#include "items/DropCapParagraphItem.h"
+#include "storage/AsyncImageProvider.h"
 #include "storage/FolderTreeModel.h"
+#include "storage/ImageAssetManager.h"
 #include "storage/NoteListModel.h"
 #include "storage/TagTreeModel.h"
 #include "storage/VaultManager.h"
@@ -41,18 +45,23 @@ int main(int argc, char *argv[])
     });
 
     qmlRegisterType<notes::InlineFormatController>("Notes", 1, 0, "InlineFormatController");
+    qmlRegisterType<notes::DropCapParagraphItem>("Notes", 1, 0, "DropCapParagraphItem");
+    qmlRegisterType<notes::TaskBoardModel>("Notes", 1, 0, "TaskBoardModel");
 
     notes::FolderTreeModel folderTreeModel(&vaultManager);
     notes::TagTreeModel tagTreeModel(&vaultManager);
     notes::NoteListModel noteListModel(&vaultManager);
     notes::BlockDocument blockDocument(&vaultManager);
+    notes::ImageAssetManager imageAssetManager(&vaultManager);
 
     QQmlApplicationEngine engine;
+    engine.addImageProvider(QStringLiteral("notes-asset"), new notes::AsyncImageProvider(&vaultManager));
     engine.rootContext()->setContextProperty(QStringLiteral("vaultManager"), &vaultManager);
     engine.rootContext()->setContextProperty(QStringLiteral("folderTreeModel"), &folderTreeModel);
     engine.rootContext()->setContextProperty(QStringLiteral("tagTreeModel"), &tagTreeModel);
     engine.rootContext()->setContextProperty(QStringLiteral("noteListModel"), &noteListModel);
     engine.rootContext()->setContextProperty(QStringLiteral("blockDocument"), &blockDocument);
+    engine.rootContext()->setContextProperty(QStringLiteral("imageAssetManager"), &imageAssetManager);
     engine.rootContext()->setContextProperty(
         QStringLiteral("systemUiFontFamily"),
         QFontDatabase::systemFont(QFontDatabase::GeneralFont).family());
