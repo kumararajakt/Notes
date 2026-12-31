@@ -124,6 +124,32 @@ private slots:
         QCOMPARE(list.noteInfoAt(0).value(QStringLiteral("title")).toString(),
                  QStringLiteral("Externally Updated Title"));
     }
+
+    void testImportExternalMarkdownAndMoveFolder()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir externalDir;
+        QVERIFY(dir.isValid() && externalDir.isValid());
+
+        VaultManager vm;
+        QVERIFY(vm.openVault(dir.path()));
+
+        const QString extMd = externalDir.filePath(QStringLiteral("Imported Ideas.md"));
+        QFile f(extMd);
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
+        f.write("# Imported Ideas\n\nDropped from desktop #imported\n");
+        f.close();
+
+        const QString inbox = vm.createFolder(QString(), QStringLiteral("Inbox"));
+        const QString importedRel = vm.importExternalMarkdownFile(extMd, inbox);
+        QCOMPARE(importedRel, QStringLiteral("Inbox/Imported Ideas.md"));
+        QCOMPARE(vm.totalNotes(), 1);
+
+        // Re-nest folder inside another folder
+        const QString archive = vm.createFolder(QString(), QStringLiteral("Archive"));
+        QVERIFY(vm.moveFolder(inbox, archive));
+        QVERIFY(QFile::exists(vm.absolutePathForNote(QStringLiteral("Archive/Inbox/Imported Ideas.md"))));
+    }
 };
 
 QTEST_MAIN(TestVaultManager)

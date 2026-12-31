@@ -8,8 +8,10 @@ Item {
     id: canvas
 
     signal lightboxRequested(string imageUrl, string caption)
+    signal externalMarkdownImported(string relPath)
 
     readonly property int maxPageWidth: 740
+    readonly property alias dragCoordinator: dragCoord
     readonly property int gutterWidth: 52
 
     property int activeBlockIndex: -1
@@ -164,7 +166,68 @@ Item {
         function onNoteLoaded() {
             canvas.closeSlashMenu()
             canvas.hideFloatingBar()
+            dragCoord.clearSelection()
+            dragCoord.cancelDrag()
             listView.contentY = 0
+        }
+    }
+
+    // External OS File Drop Area (drop images or .md files right onto any slot!)
+    DropArea {
+        anchors.fill: parent
+        keys: ["text/uri-list"]
+
+        function isImageUrl(u) {
+            return /\.(png|jpe?g|webp|gif|svg|bmp)$/i.test(u)
+        }
+        function isMarkdownUrl(u) {
+            return /\.(md|markdown)$/i.test(u)
+        }
+
+        onEntered: function(drag) {
+            if (!drag.hasUrls || drag.urls.length === 0) {
+                drag.accepted = false
+                return
+            }
+            const first = drag.urls[0].toString()
+            if (isImageUrl(first) || isMarkdownUrl(first)) {
+                drag.accepted = true
+                const lbl = isImageUrl(first) ? "Drop image here" : "Import Markdown note"
+                dragCoord.updateExternalDrop(drag.x, drag.y, lbl)
+            } else {
+                drag.accepted = false
+            }
+        }
+        onPositionChanged: function(drag) {
+            dragCoord.updatePointer(drag.x, drag.y)
+        }
+        onExited: {
+            dragCoord.cancelDrag()
+        }
+        onDropped: function(drop) {
+            const insertAt = Math.max(0, dragCoord.dropInsertRow)
+            dragCoord.cancelDrag()
+            if (!drop.hasUrls) return
+
+            let afterRow = insertAt - 1
+            let lastImportedNote = ""
+            for (let i = 0; i < drop.urls.length; ++i) {
+                const u = drop.urls[i].toString()
+                if (isImageUrl(u)) {
+                    const rel = imageAssetManager.importImageFile(u)
+                    if (rel.length > 0) {
+                        afterRow = blockDocument.insertImageAfter(afterRow, rel, "")
+                    }
+                } else if (isMarkdownUrl(u)) {
+                    const imported = vaultManager.importExternalMarkdownFile(u, noteListModel.selectedFolder)
+                    if (imported.length > 0) {
+                        lastImportedNote = imported
+                    }
+                }
+            }
+            if (lastImportedNote.length > 0) {
+                canvas.externalMarkdownImported(lastImportedNote)
+            }
         }
     }
 
@@ -326,8 +389,16 @@ Item {
                 imageAlign: slot.imageAlign
                 taskBoardSummary: slot.taskBoardSummary
                 canvas: canvas
+                dragCoordinator: dragCoord
             }
         }
+    }
+
+    // Unified Drag-and-Drop Coordinator (Blocks, Multi-Block, Cross-Board, OS Files)
+    DragCoordinator {
+        id: dragCoord
+        listView: listView
+        canvas: canvas
     }
 
     // Slash Command & "+" Block Inserter Overlay

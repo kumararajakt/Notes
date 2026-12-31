@@ -11,6 +11,7 @@ Item {
 
     // Active drag state for moving cards smoothly within & across columns
     property bool draggingCard: false
+    property bool draggedOutsideBoard: false
     property int dragFromCol: -1
     property int dragFromCard: -1
     property string dragCardTitle: ""
@@ -69,10 +70,13 @@ Item {
     }
 
     function finishCardDrag() {
-        if (draggingCard && dropTargetCol >= 0) {
+        if (draggedOutsideBoard && root.canvas && root.canvas.dragCoordinator) {
+            root.canvas.dragCoordinator.finishDrag()
+        } else if (draggingCard && dropTargetCol >= 0) {
             boardModel.moveCard(dragFromCol, dragFromCard, dropTargetCol, dropTargetCard)
         }
         draggingCard = false
+        draggedOutsideBoard = false
         dragFromCol = -1
         dragFromCard = -1
         dropTargetCol = -1
@@ -347,9 +351,27 @@ Item {
                                                 }
                                                 if (root.draggingCard) {
                                                     const pt = mapToItem(boardFrame, mouse.x, mouse.y)
-                                                    root.dragGhostX = pt.x - 90
-                                                    root.dragGhostY = pt.y - 18
-                                                    root.updateCardDropTarget(pt.x, pt.y)
+                                                    const outside = (pt.y < -14 || pt.y > boardFrame.height + 14)
+                                                    if (outside && root.canvas && root.canvas.dragCoordinator) {
+                                                        const cpt = mapToItem(root.canvas, mouse.x, mouse.y)
+                                                        if (!root.draggedOutsideBoard) {
+                                                            root.draggedOutsideBoard = true
+                                                            root.dropTargetCol = -1
+                                                            root.canvas.dragCoordinator.startCardToCanvasDrag(
+                                                                root.blockIndex, colCard.colIndex, cardSlot.index,
+                                                                cardSlot.modelData.title, cpt.x, cpt.y)
+                                                        } else {
+                                                            root.canvas.dragCoordinator.updatePointer(cpt.x, cpt.y)
+                                                        }
+                                                    } else {
+                                                        if (root.draggedOutsideBoard && root.canvas && root.canvas.dragCoordinator) {
+                                                            root.draggedOutsideBoard = false
+                                                            root.canvas.dragCoordinator.cancelDrag()
+                                                        }
+                                                        root.dragGhostX = pt.x - 90
+                                                        root.dragGhostY = pt.y - 18
+                                                        root.updateCardDropTarget(pt.x, pt.y)
+                                                    }
                                                 }
                                             }
                                             onReleased: {
@@ -581,9 +603,9 @@ Item {
             }
         }
 
-        // Floating Drag Ghost Preview
+        // Floating Drag Ghost Preview (hidden when handed off to canvas DragCoordinator)
         Rectangle {
-            visible: root.draggingCard
+            visible: root.draggingCard && !root.draggedOutsideBoard
             x: root.dragGhostX
             y: root.dragGhostY
             width: 204

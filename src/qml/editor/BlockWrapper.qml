@@ -21,6 +21,11 @@ Item {
     property string imageAlign: "center"
     property string taskBoardSummary: ""
     property var canvas: null
+    property var dragCoordinator: null
+
+    readonly property bool isMultiSelected: dragCoordinator ? dragCoordinator.isRowSelected(blockIndex) : false
+    readonly property bool isBeingDragged: dragCoordinator ? dragCoordinator.isRowBeingDragged(blockIndex) : false
+    readonly property bool isBoardDropTarget: dragCoordinator ? (dragCoordinator.dropIntoBoardRow === blockIndex) : false
 
     readonly property int gutterWidth: 52
     readonly property string delegateCategory: {
@@ -34,6 +39,23 @@ Item {
     }
 
     implicitHeight: Math.max(delegateLoader.implicitHeight, 26)
+    opacity: isBeingDragged ? 0.32 : 1.0
+
+    // Multi-block selection / Task Board cross-drop highlight halo
+    Rectangle {
+        visible: wrapper.isMultiSelected || wrapper.isBoardDropTarget
+        anchors.left: parent.left
+        anchors.leftMargin: wrapper.gutterWidth - 6
+        anchors.right: parent.right
+        anchors.rightMargin: -6
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        radius: Theme.radiusSmall
+        color: wrapper.isBoardDropTarget ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10) : Theme.accentSoft
+        border.width: wrapper.isBoardDropTarget ? 1.5 : 0
+        border.color: Theme.accent
+        z: -1
+    }
 
     function focusAt(cursorPos) {
         if (delegateLoader.item && typeof delegateLoader.item.focusAt === "function") {
@@ -102,8 +124,45 @@ Item {
                 id: handleArea
                 anchors.fill: parent
                 hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: blockMenu.popup()
+                cursorShape: dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                property point pressPt
+                property bool dragging: false
+
+                onPressed: function(mouse) {
+                    pressPt = Qt.point(mouse.x, mouse.y)
+                    dragging = false
+                }
+                onPositionChanged: function(mouse) {
+                    if (!pressed || !wrapper.dragCoordinator) return
+                    const pt = mapToItem(wrapper.canvas, mouse.x, mouse.y)
+                    if (!dragging) {
+                        if (Math.hypot(mouse.x - pressPt.x, mouse.y - pressPt.y) > 5) {
+                            dragging = true
+                            wrapper.dragCoordinator.startBlockDrag(
+                                wrapper.blockIndex, wrapper.blockType, wrapper.markdownText, pt.x, pt.y)
+                        }
+                    } else {
+                        wrapper.dragCoordinator.updatePointer(pt.x, pt.y)
+                    }
+                }
+                onReleased: function(mouse) {
+                    if (dragging && wrapper.dragCoordinator) {
+                        wrapper.dragCoordinator.finishDrag()
+                        dragging = false
+                    } else if (mouse.modifiers & Qt.ShiftModifier) {
+                        if (wrapper.dragCoordinator) {
+                            wrapper.dragCoordinator.toggleOrExtendSelection(wrapper.blockIndex, true)
+                        }
+                    } else {
+                        blockMenu.popup()
+                    }
+                }
+                onCanceled: {
+                    if (dragging && wrapper.dragCoordinator) {
+                        wrapper.dragCoordinator.cancelDrag()
+                        dragging = false
+                    }
+                }
             }
         }
     }

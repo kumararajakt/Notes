@@ -52,6 +52,7 @@ public:
 
     // Notes
     Q_INVOKABLE QString createNote(const QString &folder = QString(), const QString &title = QString());
+    Q_INVOKABLE QString importExternalMarkdownFile(const QString &fileUrlOrPath, const QString &targetFolder = QString());
     Q_INVOKABLE QString readRawMarkdown(const QString &relPath) const;
     ParsedNote loadNote(const QString &relPath) const;
     Q_INVOKABLE bool saveRawMarkdown(const QString &relPath, const QString &markdown);

@@ -95,6 +95,7 @@ set_source_files_properties(src/qml/chrome/NoteListPane.qml PROPERTIES QT_RESOUR
 set_source_files_properties(src/qml/chrome/EditorHeader.qml PROPERTIES QT_RESOURCE_ALIAS EditorHeader.qml)
 set_source_files_properties(src/qml/chrome/StatusBar.qml PROPERTIES QT_RESOURCE_ALIAS StatusBar.qml)
 set_source_files_properties(src/qml/editor/BlockCanvas.qml PROPERTIES QT_RESOURCE_ALIAS BlockCanvas.qml)
+set_source_files_properties(src/qml/editor/DragCoordinator.qml PROPERTIES QT_RESOURCE_ALIAS DragCoordinator.qml)
 set_source_files_properties(src/qml/editor/BlockWrapper.qml PROPERTIES QT_RESOURCE_ALIAS BlockWrapper.qml)
 set_source_files_properties(src/qml/editor/SlashCommandMenu.qml PROPERTIES QT_RESOURCE_ALIAS SlashCommandMenu.qml)
 set_source_files_properties(src/qml/editor/FloatingFormatBar.qml PROPERTIES QT_RESOURCE_ALIAS FloatingFormatBar.qml)
@@ -122,6 +123,7 @@ qt_add_qml_module(NotesApp
         src/qml/chrome/EditorHeader.qml
         src/qml/chrome/StatusBar.qml
         src/qml/editor/BlockCanvas.qml
+        src/qml/editor/DragCoordinator.qml
         src/qml/editor/BlockWrapper.qml
         src/qml/editor/SlashCommandMenu.qml
         src/qml/editor/FloatingFormatBar.qml

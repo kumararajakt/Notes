@@ -7,6 +7,8 @@ ColumnLayout {
     id: tagTree
     spacing: 2
 
+    property var orgDrag: null
+
     Label {
         visible: tagTreeModel.count === 0
         Layout.leftMargin: 18
@@ -29,13 +31,30 @@ ColumnLayout {
             required property bool expanded
 
             readonly property bool selected: noteListModel.selectedTag === fullTag
+            readonly property bool isNoteDropTarget: {
+                if (!tagTree.orgDrag || !tagTree.orgDrag.active || tagTree.orgDrag.kind !== "note") return false
+                const pt = tagRow.mapFromItem(null, tagTree.orgDrag.x, tagTree.orgDrag.y)
+                return pt.x >= 0 && pt.x <= width && pt.y >= 0 && pt.y <= height
+            }
+
+            Connections {
+                target: tagTree.orgDrag
+                function onXChanged() {
+                    if (tagRow.isNoteDropTarget) tagTree.orgDrag.setDropTarget("tag", tagRow.fullTag)
+                }
+                function onYChanged() {
+                    if (tagRow.isNoteDropTarget) tagTree.orgDrag.setDropTarget("tag", tagRow.fullTag)
+                }
+            }
 
             Layout.fillWidth: true
             Layout.leftMargin: 8
             Layout.rightMargin: 8
             implicitHeight: 28
             radius: Theme.radiusSmall
-            color: selected ? Theme.accentSoft : (tagArea.containsMouse ? Theme.hoverBg : "transparent")
+            color: isNoteDropTarget ? Theme.accentSoft : (selected ? Theme.accentSoft : (tagArea.containsMouse ? Theme.hoverBg : "transparent"))
+            border.width: isNoteDropTarget ? 1.5 : 0
+            border.color: Theme.accent
 
             RowLayout {
                 anchors.fill: parent

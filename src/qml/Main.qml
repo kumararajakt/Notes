@@ -19,6 +19,71 @@ ApplicationWindow {
     property bool showNoteList: true
     property bool rawMarkdownMode: false
 
+    // Shared sidebar/note-list drag coordinator (note -> folder/tag, folder -> folder/root)
+    QtObject {
+        id: orgDrag
+        property bool active: false
+        property string kind: ""       // "note" | "folder"
+        property string sourcePath: ""
+        property string label: ""
+        property real x: 0
+        property real y: 0
+        property string dropKind: ""   // "folder" | "vaultRoot" | "tag"
+        property string dropTarget: ""
+
+        function start(dragKind, srcPath, title, wx, wy) {
+            kind = dragKind
+            sourcePath = srcPath
+            label = title
+            x = wx
+            y = wy
+            dropKind = ""
+            dropTarget = ""
+            active = true
+        }
+
+        function move(wx, wy) {
+            dropKind = ""
+            dropTarget = ""
+            x = wx
+            y = wy
+        }
+
+        function setDropTarget(dKind, dTarget) {
+            dropKind = dKind
+            dropTarget = dTarget
+        }
+
+        function finish() {
+            if (!active) return
+            if (kind === "note") {
+                if (dropKind === "folder" || dropKind === "vaultRoot") {
+                    vaultManager.moveNote(sourcePath, dropTarget)
+                } else if (dropKind === "tag" && dropTarget.length > 0) {
+                    if (sourcePath === blockDocument.relPath) {
+                        blockDocument.addTag(dropTarget)
+                    } else {
+                        vaultManager.addTagToNote(sourcePath, dropTarget)
+                    }
+                }
+            } else if (kind === "folder") {
+                if (dropKind === "folder" || dropKind === "vaultRoot") {
+                    vaultManager.moveFolder(sourcePath, dropTarget)
+                }
+            }
+            cancel()
+        }
+
+        function cancel() {
+            active = false
+            kind = ""
+            sourcePath = ""
+            label = ""
+            dropKind = ""
+            dropTarget = ""
+        }
+    }
+
     function openNote(relPath) {
         if (rawMarkdownMode && blockDocument.hasNote) {
             rawMarkdownView.commitToDocument()
@@ -209,6 +274,7 @@ ApplicationWindow {
             Sidebar {
                 id: sidebarPane
                 visible: root.showSidebar
+                orgDrag: orgDrag
                 SplitView.preferredWidth: 230
                 SplitView.minimumWidth: 180
                 SplitView.maximumWidth: 360
@@ -229,6 +295,7 @@ ApplicationWindow {
                 id: noteListPane
                 visible: root.showNoteList
                 activeNotePath: blockDocument.relPath
+                orgDrag: orgDrag
                 SplitView.preferredWidth: 280
                 SplitView.minimumWidth: 220
                 SplitView.maximumWidth: 440
@@ -309,6 +376,9 @@ ApplicationWindow {
                             onLightboxRequested: function(url, cap) {
                                 imageLightbox.open(url, cap)
                             }
+                            onExternalMarkdownImported: function(relPath) {
+                                root.openNote(relPath)
+                            }
                         }
 
                         // Optional Raw Markdown Source View (Ctrl+Shift+M)
@@ -337,6 +407,43 @@ ApplicationWindow {
             onToggleSidebar: root.showSidebar = !root.showSidebar
             onToggleNoteList: root.showNoteList = !root.showNoteList
             onToggleRawMode: root.toggleRawMarkdownMode()
+        }
+    }
+
+    // Floating Sidebar Organization Drag Ghost
+    Rectangle {
+        visible: orgDrag.active
+        x: Math.max(8, Math.min(orgDrag.x + 14, root.width - width - 8))
+        y: Math.max(8, Math.min(orgDrag.y - height / 2, root.height - height - 8))
+        width: Math.min(260, orgGhostRow.implicitWidth + 20)
+        height: 30
+        radius: Theme.radiusSmall
+        color: Theme.elevatedBg
+        border.width: 1.5
+        border.color: Theme.accent
+        opacity: 0.94
+        z: 850
+
+        Row {
+            id: orgGhostRow
+            anchors.centerIn: parent
+            spacing: 6
+
+            Label {
+                visible: orgDrag.dropKind.length > 0
+                text: orgDrag.dropKind === "tag" ? ("+#" + orgDrag.dropTarget)
+                    : (orgDrag.dropKind === "vaultRoot" ? "→ Root" : ("→ " + orgDrag.dropTarget))
+                font.pixelSize: 11
+                font.weight: Font.DemiBold
+                color: Theme.accent
+            }
+            Label {
+                text: orgDrag.label
+                font.family: Theme.fontUi
+                font.pixelSize: 12
+                color: Theme.textPrimary
+                elide: Text.ElideRight
+            }
         }
     }
 

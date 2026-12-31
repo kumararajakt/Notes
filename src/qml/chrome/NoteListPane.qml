@@ -8,6 +8,7 @@ Rectangle {
     color: Theme.listBg
 
     property string activeNotePath: ""
+    property var orgDrag: null
 
     signal noteSelected(string relPath)
     signal requestNewNote()
@@ -206,12 +207,42 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: function(mouse) {
+                    cursorShape: draggingNote ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                    property point pressPt
+                    property bool draggingNote: false
+
+                    onPressed: function(mouse) {
+                        pressPt = Qt.point(mouse.x, mouse.y)
+                        draggingNote = false
+                    }
+                    onPositionChanged: function(mouse) {
+                        if (!(mouse.buttons & Qt.LeftButton) || !pane.orgDrag) return
+                        const winPt = mapToItem(null, mouse.x, mouse.y)
+                        if (!draggingNote) {
+                            if (Math.hypot(mouse.x - pressPt.x, mouse.y - pressPt.y) > 7) {
+                                draggingNote = true
+                                pane.orgDrag.start("note", card.relPath, card.title, winPt.x, winPt.y)
+                            }
+                        } else {
+                            pane.orgDrag.move(winPt.x, winPt.y)
+                        }
+                    }
+                    onReleased: function(mouse) {
+                        if (draggingNote && pane.orgDrag) {
+                            pane.orgDrag.finish()
+                            draggingNote = false
+                            return
+                        }
                         if (mouse.button === Qt.RightButton) {
                             noteMenu.popup()
-                        } else {
+                        } else if (mouse.button === Qt.LeftButton) {
                             pane.noteSelected(card.relPath)
+                        }
+                    }
+                    onCanceled: {
+                        if (draggingNote && pane.orgDrag) {
+                            pane.orgDrag.cancel()
+                            draggingNote = false
                         }
                     }
                 }

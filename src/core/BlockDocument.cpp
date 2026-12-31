@@ -696,6 +696,90 @@ void BlockDocument::moveTaskCard(int row, int fromCol, int fromCard, int toCol, 
     m_undoStack.push(new UpdateTaskBoardCommand(this, m_blocks[row].id, m_blocks[row].boardColumns, std::move(next), QStringLiteral("Move Task")));
 }
 
+bool BlockDocument::moveChecklistBlockToTaskBoard(int checklistRow, int boardRow, int colIndex)
+{
+    if (checklistRow < 0 || checklistRow >= m_blocks.size()
+        || boardRow < 0 || boardRow >= m_blocks.size()
+        || checklistRow == boardRow) {
+        return false;
+    }
+
+    const Block &src = m_blocks[checklistRow];
+    const Block &board = m_blocks[boardRow];
+    if (!src.isTextBlock() || board.type != BlockType::TaskBoard || board.boardColumns.isEmpty()) {
+        return false;
+    }
+
+    const int targetCol = std::clamp(colIndex, 0, static_cast<int>(board.boardColumns.size()) - 1);
+    const QString plainTitle = MarkdownCodec::stripInlineMarkdown(src.markdownText).trimmed();
+    if (plainTitle.isEmpty()) {
+        return false;
+    }
+
+    const QStringList tags = MarkdownCodec::extractInlineTags(src.markdownText);
+    QString cleanedTitle = plainTitle;
+    for (const QString &t : tags) {
+        cleanedTitle.remove(QRegularExpression(
+            QStringLiteral(R"((?:^|\s)#%1\b)").arg(QRegularExpression::escape(t)),
+            QRegularExpression::CaseInsensitiveOption));
+    }
+    cleanedTitle = cleanedTitle.simplified();
+    if (cleanedTitle.isEmpty()) {
+        cleanedTitle = plainTitle;
+    }
+
+    TaskCard card;
+    card.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    card.title = cleanedTitle;
+    card.completed = (src.type == BlockType::Checklist) ? src.checked : false;
+    card.tags = tags;
+
+    QVector<TaskColumn> nextCols = board.boardColumns;
+    nextCols[targetCol].cards.append(std::move(card));
+
+    m_undoStack.beginMacro(QStringLiteral("Move Block to Task Board"));
+    m_undoStack.push(new UpdateTaskBoardCommand(this, board.id, board.boardColumns, std::move(nextCols), QStringLiteral("Add Card from Block")));
+    m_undoStack.push(new DeleteBlockCommand(this, checklistRow));
+    m_undoStack.endMacro();
+    return true;
+}
+
+bool BlockDocument::extractTaskCardToCanvas(int boardRow, int colIndex, int cardIndex, int targetInsertRow)
+{
+    if (boardRow < 0 || boardRow >= m_blocks.size() || m_blocks[boardRow].type != BlockType::TaskBoard) {
+        return false;
+    }
+    const Block &board = m_blocks[boardRow];
+    if (colIndex < 0 || colIndex >= board.boardColumns.size()) {
+        return false;
+    }
+    if (cardIndex < 0 || cardIndex >= board.boardColumns[colIndex].cards.size()) {
+        return false;
+    }
+
+    const TaskCard card = board.boardColumns[colIndex].cards[cardIndex];
+    QVector<TaskColumn> nextCols = board.boardColumns;
+    nextCols[colIndex].cards.removeAt(cardIndex);
+
+    Block checklist = Block::makeDefault(BlockType::Checklist);
+    checklist.checked = card.completed;
+    QString md = card.title;
+    for (const QString &t : card.tags) {
+        if (!t.trimmed().isEmpty()) {
+            md += QStringLiteral(" #") + t.trimmed();
+        }
+    }
+    checklist.markdownText = md;
+
+    const int clampedInsert = std::clamp(targetInsertRow, 0, static_cast<int>(m_blocks.size()));
+
+    m_undoStack.beginMacro(QStringLiteral("Move Card to Checklist"));
+    m_undoStack.push(new UpdateTaskBoardCommand(this, board.id, board.boardColumns, std::move(nextCols), QStringLiteral("Remove Card")));
+    m_undoStack.push(new InsertBlockCommand(this, clampedInsert, std::move(checklist), true));
+    m_undoStack.endMacro();
+    return true;
+}
+
 void BlockDocument::undo()
 {
     if (m_undoStack.canUndo()) {

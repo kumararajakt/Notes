@@ -7,6 +7,8 @@ Rectangle {
     id: sidebar
     color: Theme.sidebarBg
 
+    property var orgDrag: null
+
     signal requestSwitchVault()
     signal requestNewFolder(string parentFolder)
     signal requestRenameFolder(string relFolder)
@@ -127,35 +129,69 @@ Rectangle {
                     }
                 }
 
-                // Folders Section Header
-                RowLayout {
+                // Folders Section Header (also acts as Vault Root drop target!)
+                Rectangle {
+                    id: foldersHeaderRow
                     Layout.fillWidth: true
-                    Layout.topMargin: 14
-                    Layout.leftMargin: 14
+                    Layout.topMargin: 12
+                    Layout.leftMargin: 8
                     Layout.rightMargin: 8
-                    spacing: 4
+                    implicitHeight: 26
+                    radius: Theme.radiusSmall
+                    color: rootDropHovered ? Theme.accentSoft : "transparent"
+                    border.width: rootDropHovered ? 1 : 0
+                    border.color: Theme.accent
 
-                    Label {
-                        Layout.fillWidth: true
-                        text: "FOLDERS"
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                        font.letterSpacing: 0.6
-                        color: Theme.textMuted
+                    readonly property bool rootDropHovered: {
+                        if (!sidebar.orgDrag || !sidebar.orgDrag.active) return false
+                        const pt = foldersHeaderRow.mapFromItem(null, sidebar.orgDrag.x, sidebar.orgDrag.y)
+                        return pt.x >= 0 && pt.x <= width && pt.y >= 0 && pt.y <= height
                     }
 
-                    ToolButton {
-                        text: "+"
-                        implicitWidth: 24
-                        implicitHeight: 24
-                        onClicked: sidebar.requestNewFolder("")
-                        ToolTip.visible: hovered
-                        ToolTip.text: "New Folder"
+                    onRootDropHoveredChanged: {
+                        if (rootDropHovered && sidebar.orgDrag) {
+                            sidebar.orgDrag.setDropTarget("vaultRoot", "")
+                        }
+                    }
+
+                    Connections {
+                        target: sidebar.orgDrag
+                        function onYChanged() {
+                            if (foldersHeaderRow.rootDropHovered) {
+                                sidebar.orgDrag.setDropTarget("vaultRoot", "")
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 6
+                        anchors.rightMargin: 2
+                        spacing: 4
+
+                        Label {
+                            Layout.fillWidth: true
+                            text: foldersHeaderRow.rootDropHovered ? "FOLDERS (Drop for Root)" : "FOLDERS"
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 0.6
+                            color: foldersHeaderRow.rootDropHovered ? Theme.accent : Theme.textMuted
+                        }
+
+                        ToolButton {
+                            text: "+"
+                            implicitWidth: 24
+                            implicitHeight: 24
+                            onClicked: sidebar.requestNewFolder("")
+                            ToolTip.visible: hovered
+                            ToolTip.text: "New Folder"
+                        }
                     }
                 }
 
                 FolderTreeView {
                     Layout.fillWidth: true
+                    orgDrag: sidebar.orgDrag
                     onRequestNewSubfolder: function(parentFolder) {
                         sidebar.requestNewFolder(parentFolder)
                     }
@@ -183,6 +219,7 @@ Rectangle {
 
                 TagTreeView {
                     Layout.fillWidth: true
+                    orgDrag: sidebar.orgDrag
                 }
 
                 Item { height: 16 }

@@ -124,6 +124,10 @@ public:
     Q_INVOKABLE void deleteTaskCard(int row, int colIndex, int cardIndex);
     Q_INVOKABLE void moveTaskCard(int row, int fromCol, int fromCard, int toCol, int toCard);
 
+    // Cross-widget drag-and-drop conversions (atomic undoable macros)
+    Q_INVOKABLE bool moveChecklistBlockToTaskBoard(int checklistRow, int boardRow, int colIndex = 0);
+    Q_INVOKABLE bool extractTaskCardToCanvas(int boardRow, int colIndex, int cardIndex, int targetInsertRow);
+
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
 

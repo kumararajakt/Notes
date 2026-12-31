@@ -280,6 +280,51 @@ private slots:
         QCOMPARE(it->imageWidthPercent, 75);
         QCOMPARE(it->imageAlign, QStringLiteral("left"));
     }
+
+    void testCrossWidgetChecklistAndTaskBoardConversion()
+    {
+        BlockDocument doc;
+        doc.loadFromMarkdown(QStringLiteral(R"(
+- [ ] Ship drag and drop #ux
+
+```taskboard
+## To Do
+- [ ] Existing card
+
+## Done
+```
+)"));
+
+        QCOMPARE(doc.rowCount(), 2);
+        QCOMPARE(doc.blockAt(0).type, BlockType::Checklist);
+        QCOMPARE(doc.blockAt(1).type, BlockType::TaskBoard);
+
+        // Drag checklist block into Task Board column 0 -> removes checklist block, appends card
+        QVERIFY(doc.moveChecklistBlockToTaskBoard(0, 1, 0));
+        QCOMPARE(doc.rowCount(), 1);
+        QCOMPARE(doc.blockAt(0).type, BlockType::TaskBoard);
+        QCOMPARE(doc.blockAt(0).boardColumns[0].cards.size(), 2);
+        QCOMPARE(doc.blockAt(0).boardColumns[0].cards[1].title, QStringLiteral("Ship drag and drop"));
+        QVERIFY(doc.blockAt(0).boardColumns[0].cards[1].tags.contains(QStringLiteral("ux")));
+
+        // Single Undo restores both blocks atomically
+        doc.undo();
+        QCOMPARE(doc.rowCount(), 2);
+        QCOMPARE(doc.blockAt(0).type, BlockType::Checklist);
+        QCOMPARE(doc.blockAt(1).boardColumns[0].cards.size(), 1);
+
+        // Extract card 0 from Task Board out onto canvas at row 0 -> inserts checklist block
+        QVERIFY(doc.extractTaskCardToCanvas(1, 0, 0, 0));
+        QCOMPARE(doc.rowCount(), 3);
+        QCOMPARE(doc.blockAt(0).type, BlockType::Checklist);
+        QCOMPARE(doc.blockAt(0).markdownText, QStringLiteral("Existing card"));
+        QCOMPARE(doc.blockAt(2).boardColumns[0].cards.size(), 0);
+
+        // Undo restores card into board
+        doc.undo();
+        QCOMPARE(doc.rowCount(), 2);
+        QCOMPARE(doc.blockAt(1).boardColumns[0].cards.size(), 1);
+    }
 };
 
 QTEST_MAIN(TestBlockDocument)

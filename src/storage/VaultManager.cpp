@@ -9,6 +9,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QUrl>
 
 namespace notes {
 
@@ -397,6 +398,37 @@ QString VaultManager::createNote(const QString &folder, const QString &title)
     blocks.append(p);
 
     if (!saveNote(relPath, meta, blocks)) {
+        return {};
+    }
+
+    emit noteCreated(relPath);
+    return relPath;
+}
+
+QString VaultManager::importExternalMarkdownFile(const QString &fileUrlOrPath, const QString &targetFolder)
+{
+    if (m_vaultPath.isEmpty()) {
+        return {};
+    }
+
+    QString srcPath = fileUrlOrPath.trimmed();
+    if (srcPath.startsWith(QStringLiteral("file://"), Qt::CaseInsensitive)) {
+        srcPath = QUrl(srcPath).toLocalFile();
+    }
+
+    QFile src(srcPath);
+    if (!src.exists() || !src.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return {};
+    }
+
+    const QString content = QString::fromUtf8(src.readAll());
+    const QFileInfo fi(srcPath);
+    if (!targetFolder.isEmpty()) {
+        QDir(m_vaultPath).mkpath(targetFolder);
+    }
+
+    const QString relPath = uniqueNoteRelPath(targetFolder, fi.completeBaseName());
+    if (!saveRawMarkdown(relPath, content)) {
         return {};
     }
 
