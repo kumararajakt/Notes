@@ -1,0 +1,21 @@
+# Build directories
+build/
+build-*/
+CMakeUserPresets.json
+
+# IDE / Editor
+.vscode/
+.idea/
+.cache/
+compile_commands.json
+*.user
+*.autosave
+
+# Local planning docs (kept out of git per user preference)
+IMPLEMENTATION_PLAN.md
+TODO.md
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+*~

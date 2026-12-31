@@ -1,0 +1,66 @@
+#include "storage/FolderTreeModel.h"
+#include "storage/NoteListModel.h"
+#include "storage/TagTreeModel.h"
+#include "storage/VaultManager.h"
+
+#include <QDir>
+#include <QFont>
+#include <QFontDatabase>
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QSettings>
+
+int main(int argc, char *argv[])
+{
+    QGuiApplication app(argc, argv);
+    app.setOrganizationName(QStringLiteral("Notes"));
+    app.setApplicationName(QStringLiteral("Notes"));
+    app.setApplicationDisplayName(QStringLiteral("Notes"));
+    app.setApplicationVersion(QStringLiteral("0.1.0"));
+
+    // Respect user override if set; otherwise use Fusion so native OS palette is honored cleanly.
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
+        QQuickStyle::setStyle(QStringLiteral("Fusion"));
+    }
+
+    QSettings settings;
+    const QString savedVault = settings.value(QStringLiteral("vault/path")).toString();
+    const QString vaultPath = savedVault.isEmpty() ? notes::VaultManager::defaultVaultPath() : savedVault;
+
+    notes::VaultManager vaultManager;
+    vaultManager.openVault(vaultPath);
+
+    QObject::connect(&vaultManager, &notes::VaultManager::vaultChanged, [&vaultManager]() {
+        QSettings s;
+        s.setValue(QStringLiteral("vault/path"), vaultManager.vaultPath());
+    });
+
+    notes::FolderTreeModel folderTreeModel(&vaultManager);
+    notes::TagTreeModel tagTreeModel(&vaultManager);
+    notes::NoteListModel noteListModel(&vaultManager);
+
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("vaultManager"), &vaultManager);
+    engine.rootContext()->setContextProperty(QStringLiteral("folderTreeModel"), &folderTreeModel);
+    engine.rootContext()->setContextProperty(QStringLiteral("tagTreeModel"), &tagTreeModel);
+    engine.rootContext()->setContextProperty(QStringLiteral("noteListModel"), &noteListModel);
+    engine.rootContext()->setContextProperty(
+        QStringLiteral("systemUiFontFamily"),
+        QFontDatabase::systemFont(QFontDatabase::GeneralFont).family());
+    engine.rootContext()->setContextProperty(
+        QStringLiteral("systemMonoFontFamily"),
+        QFontDatabase::systemFont(QFontDatabase::FixedFont).family());
+
+    QObject::connect(
+        &engine,
+        &QQmlApplicationEngine::objectCreationFailed,
+        &app,
+        []() { QCoreApplication::exit(-1); },
+        Qt::QueuedConnection);
+
+    engine.loadFromModule(QStringLiteral("Notes"), QStringLiteral("Main"));
+
+    return app.exec();
+}

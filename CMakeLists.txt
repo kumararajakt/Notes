@@ -1,0 +1,111 @@
+cmake_minimum_required(VERSION 3.22)
+
+project(Notes VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+find_package(Qt6 6.5 REQUIRED COMPONENTS
+    Core
+    Gui
+    Qml
+    Quick
+    QuickControls2
+    QuickLayouts
+    QuickDialogs2
+    QuickEffects
+    Sql
+    Concurrent
+)
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(MD4C REQUIRED IMPORTED_TARGET md4c)
+
+qt_standard_project_setup(REQUIRES 6.5)
+if(COMMAND qt_policy)
+    qt_policy(SET QTP0004 NEW)
+endif()
+
+# Core C++ engine & storage static library (shared between app and tests)
+add_library(notes_core STATIC
+    src/core/Block.h
+    src/core/Block.cpp
+    src/core/MarkdownCodec.h
+    src/core/MarkdownCodec.cpp
+    src/storage/IndexDatabase.h
+    src/storage/IndexDatabase.cpp
+    src/storage/VaultManager.h
+    src/storage/VaultManager.cpp
+    src/storage/FolderTreeModel.h
+    src/storage/FolderTreeModel.cpp
+    src/storage/TagTreeModel.h
+    src/storage/TagTreeModel.cpp
+    src/storage/NoteListModel.h
+    src/storage/NoteListModel.cpp
+)
+
+target_include_directories(notes_core PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+target_link_libraries(notes_core PUBLIC
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Sql
+    Qt6::Concurrent
+    PkgConfig::MD4C
+)
+
+# Main Qt Quick Application
+qt_add_executable(NotesApp
+    src/main.cpp
+)
+
+set_target_properties(NotesApp PROPERTIES
+    OUTPUT_NAME "notes"
+    MACOSX_BUNDLE TRUE
+    WIN32_EXECUTABLE TRUE
+)
+
+set_source_files_properties(src/qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
+set_source_files_properties(src/qml/theme/Theme.qml PROPERTIES
+    QT_QML_SINGLETON_TYPE TRUE
+    QT_RESOURCE_ALIAS Theme.qml
+)
+set_source_files_properties(src/qml/chrome/Sidebar.qml PROPERTIES QT_RESOURCE_ALIAS Sidebar.qml)
+set_source_files_properties(src/qml/chrome/FolderTreeView.qml PROPERTIES QT_RESOURCE_ALIAS FolderTreeView.qml)
+set_source_files_properties(src/qml/chrome/TagTreeView.qml PROPERTIES QT_RESOURCE_ALIAS TagTreeView.qml)
+set_source_files_properties(src/qml/chrome/NoteListPane.qml PROPERTIES QT_RESOURCE_ALIAS NoteListPane.qml)
+set_source_files_properties(src/qml/chrome/EditorHeader.qml PROPERTIES QT_RESOURCE_ALIAS EditorHeader.qml)
+set_source_files_properties(src/qml/chrome/StatusBar.qml PROPERTIES QT_RESOURCE_ALIAS StatusBar.qml)
+
+qt_add_qml_module(NotesApp
+    URI Notes
+    VERSION 1.0
+    RESOURCE_PREFIX /
+    QML_FILES
+        src/qml/Main.qml
+        src/qml/theme/Theme.qml
+        src/qml/chrome/Sidebar.qml
+        src/qml/chrome/FolderTreeView.qml
+        src/qml/chrome/TagTreeView.qml
+        src/qml/chrome/NoteListPane.qml
+        src/qml/chrome/EditorHeader.qml
+        src/qml/chrome/StatusBar.qml
+)
+
+target_link_libraries(NotesApp PRIVATE
+    notes_core
+    Qt6::Quick
+    Qt6::QuickControls2
+    Qt6::QuickLayouts
+    Qt6::QuickDialogs2
+    Qt6::QuickEffects
+)
+
+# Automated Testing
+include(CTest)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()

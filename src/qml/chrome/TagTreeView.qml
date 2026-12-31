@@ -1,0 +1,95 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Notes 1.0
+
+ColumnLayout {
+    id: tagTree
+    spacing: 2
+
+    Label {
+        visible: tagTreeModel.count === 0
+        Layout.leftMargin: 18
+        Layout.topMargin: 4
+        text: "Add #tags to any note"
+        font.pixelSize: 12
+        color: Theme.textMuted
+    }
+
+    Repeater {
+        model: tagTreeModel
+
+        delegate: Rectangle {
+            id: tagRow
+            required property string name
+            required property string fullTag
+            required property int depth
+            required property int noteCount
+            required property bool hasChildren
+            required property bool expanded
+
+            readonly property bool selected: noteListModel.selectedTag === fullTag
+
+            Layout.fillWidth: true
+            Layout.leftMargin: 8
+            Layout.rightMargin: 8
+            implicitHeight: 28
+            radius: Theme.radiusSmall
+            color: selected ? Theme.accentSoft : (tagArea.containsMouse ? Theme.hoverBg : "transparent")
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 8 + tagRow.depth * 14
+                anchors.rightMargin: 10
+                spacing: 4
+
+                Label {
+                    Layout.preferredWidth: 14
+                    horizontalAlignment: Text.AlignHCenter
+                    text: tagRow.hasChildren ? (tagRow.expanded ? "▾" : "▸") : ""
+                    font.pixelSize: 11
+                    color: Theme.textMuted
+
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: tagRow.hasChildren
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: tagTreeModel.toggleExpanded(tagRow.fullTag)
+                    }
+                }
+
+                Label {
+                    text: "#"
+                    font.pixelSize: 12
+                    color: tagRow.selected ? Theme.accent : Theme.textMuted
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    text: tagRow.name
+                    font.family: Theme.fontUi
+                    font.pixelSize: 13
+                    font.weight: tagRow.selected ? Font.DemiBold : Font.Normal
+                    color: tagRow.selected ? Theme.accent : Theme.textPrimary
+                    elide: Text.ElideRight
+                }
+
+                Label {
+                    visible: tagRow.noteCount > 0
+                    text: tagRow.noteCount
+                    font.pixelSize: 11
+                    color: Theme.textMuted
+                }
+            }
+
+            MouseArea {
+                id: tagArea
+                anchors.fill: parent
+                anchors.leftMargin: tagRow.hasChildren ? (24 + tagRow.depth * 14) : 0
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: noteListModel.selectTag(tagRow.fullTag)
+            }
+        }
+    }
+}
