@@ -12,11 +12,17 @@ Rectangle {
     property string noteFolder: ""
     property var noteTags: []
     property bool pinned: false
+    property bool canUndo: false
+    property bool canRedo: false
+    property bool rawMarkdownMode: false
 
     signal togglePinRequested()
     signal addTagRequested(string tag)
     signal removeTagRequested(string tag)
     signal tagClicked(string tag)
+    signal undoRequested()
+    signal redoRequested()
+    signal toggleRawModeRequested()
 
     ColumnLayout {
         id: contentCol
@@ -24,13 +30,13 @@ Rectangle {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.leftMargin: 24
-        anchors.rightMargin: 20
-        anchors.topMargin: 10
+        anchors.rightMargin: 16
+        anchors.topMargin: 8
         spacing: 6
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: 4
 
             Label {
                 Layout.fillWidth: true
@@ -39,6 +45,36 @@ Rectangle {
                 font.pixelSize: 12
                 color: Theme.textMuted
                 elide: Text.ElideMiddle
+            }
+
+            ToolButton {
+                text: "↶"
+                enabled: header.canUndo && !header.rawMarkdownMode
+                implicitWidth: 26
+                implicitHeight: 26
+                onClicked: header.undoRequested()
+                ToolTip.visible: hovered
+                ToolTip.text: "Undo (Ctrl+Z)"
+            }
+
+            ToolButton {
+                text: "↷"
+                enabled: header.canRedo && !header.rawMarkdownMode
+                implicitWidth: 26
+                implicitHeight: 26
+                onClicked: header.redoRequested()
+                ToolTip.visible: hovered
+                ToolTip.text: "Redo (Ctrl+Shift+Z)"
+            }
+
+            ToolButton {
+                text: header.rawMarkdownMode ? "Visual" : "MD"
+                font.pixelSize: 11
+                implicitHeight: 26
+                checked: header.rawMarkdownMode
+                onClicked: header.toggleRawModeRequested()
+                ToolTip.visible: hovered
+                ToolTip.text: "Toggle Raw Markdown Source (Ctrl+Shift+M)"
             }
 
             ToolButton {

@@ -14,9 +14,11 @@ Rectangle {
     property string saveState: "Saved"
     property int wordCount: 0
     property bool hasActiveNote: false
+    property bool rawMarkdownMode: false
 
     signal toggleSidebar()
     signal toggleNoteList()
+    signal toggleRawMode()
 
     Rectangle {
         anchors.left: parent.left
@@ -47,6 +49,21 @@ Rectangle {
         }
 
         Item { Layout.fillWidth: true }
+
+        ToolButton {
+            visible: bar.hasActiveNote
+            text: bar.rawMarkdownMode ? "Raw Markdown" : "WYSIWYG"
+            font.pixelSize: 11
+            implicitHeight: 22
+            onClicked: bar.toggleRawMode()
+        }
+
+        Label {
+            visible: bar.hasActiveNote
+            text: "·"
+            font.pixelSize: 11
+            color: Theme.textMuted
+        }
 
         Label {
             visible: bar.hasActiveNote

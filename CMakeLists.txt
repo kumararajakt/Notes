@@ -31,6 +31,12 @@ endif()
 add_library(notes_core STATIC
     src/core/Block.h
     src/core/Block.cpp
+    src/core/BlockDocument.h
+    src/core/BlockDocument.cpp
+    src/core/DocumentCommands.h
+    src/core/DocumentCommands.cpp
+    src/core/InlineFormatController.h
+    src/core/InlineFormatController.cpp
     src/core/MarkdownCodec.h
     src/core/MarkdownCodec.cpp
     src/storage/IndexDatabase.h
@@ -52,6 +58,7 @@ target_include_directories(notes_core PUBLIC
 target_link_libraries(notes_core PUBLIC
     Qt6::Core
     Qt6::Gui
+    Qt6::Quick
     Qt6::Sql
     Qt6::Concurrent
     PkgConfig::MD4C
@@ -79,6 +86,15 @@ set_source_files_properties(src/qml/chrome/TagTreeView.qml PROPERTIES QT_RESOURC
 set_source_files_properties(src/qml/chrome/NoteListPane.qml PROPERTIES QT_RESOURCE_ALIAS NoteListPane.qml)
 set_source_files_properties(src/qml/chrome/EditorHeader.qml PROPERTIES QT_RESOURCE_ALIAS EditorHeader.qml)
 set_source_files_properties(src/qml/chrome/StatusBar.qml PROPERTIES QT_RESOURCE_ALIAS StatusBar.qml)
+set_source_files_properties(src/qml/editor/BlockCanvas.qml PROPERTIES QT_RESOURCE_ALIAS BlockCanvas.qml)
+set_source_files_properties(src/qml/editor/BlockWrapper.qml PROPERTIES QT_RESOURCE_ALIAS BlockWrapper.qml)
+set_source_files_properties(src/qml/editor/SlashCommandMenu.qml PROPERTIES QT_RESOURCE_ALIAS SlashCommandMenu.qml)
+set_source_files_properties(src/qml/editor/FloatingFormatBar.qml PROPERTIES QT_RESOURCE_ALIAS FloatingFormatBar.qml)
+set_source_files_properties(src/qml/editor/RawMarkdownView.qml PROPERTIES QT_RESOURCE_ALIAS RawMarkdownView.qml)
+set_source_files_properties(src/qml/editor/blocks/TextBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS TextBlockDelegate.qml)
+set_source_files_properties(src/qml/editor/blocks/QuoteBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS QuoteBlockDelegate.qml)
+set_source_files_properties(src/qml/editor/blocks/CodeBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS CodeBlockDelegate.qml)
+set_source_files_properties(src/qml/editor/blocks/DividerBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS DividerBlockDelegate.qml)
 
 qt_add_qml_module(NotesApp
     URI Notes
@@ -93,6 +109,15 @@ qt_add_qml_module(NotesApp
         src/qml/chrome/NoteListPane.qml
         src/qml/chrome/EditorHeader.qml
         src/qml/chrome/StatusBar.qml
+        src/qml/editor/BlockCanvas.qml
+        src/qml/editor/BlockWrapper.qml
+        src/qml/editor/SlashCommandMenu.qml
+        src/qml/editor/FloatingFormatBar.qml
+        src/qml/editor/RawMarkdownView.qml
+        src/qml/editor/blocks/TextBlockDelegate.qml
+        src/qml/editor/blocks/QuoteBlockDelegate.qml
+        src/qml/editor/blocks/CodeBlockDelegate.qml
+        src/qml/editor/blocks/DividerBlockDelegate.qml
 )
 
 target_link_libraries(NotesApp PRIVATE

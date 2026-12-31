@@ -1,0 +1,321 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Notes 1.0
+
+Item {
+    id: canvas
+
+    readonly property int maxPageWidth: 740
+    readonly property int gutterWidth: 52
+
+    property int activeBlockIndex: -1
+    property var activeTextEdit: null
+    property var activeInlineCtrl: null
+
+    // Slash menu coordination
+    property bool slashMenuOpen: slashMenu.visible
+    property int slashBlockIndex: -1
+
+    // Floating format bar coordination
+    property var floatingTargetEdit: floatingBar.targetEdit
+    property bool floatingBarFocused: floatingBar.hasInputFocus
+
+    property int pendingFocusRow: -1
+    property int pendingFocusCursor: 0
+
+    function setActiveEditor(row, edit, ctrl) {
+        activeBlockIndex = row
+        activeTextEdit = edit
+        activeInlineCtrl = ctrl
+    }
+
+    function openSlashMenu(blockIndex, query, px, py, replaceCurrent) {
+        slashBlockIndex = blockIndex
+        slashMenu.query = query
+        slashMenu.replaceCurrentBlock = replaceCurrent
+        slashMenu.currentIndex = 0
+        slashMenu.x = Math.max(12, Math.min(px, canvas.width - slashMenu.width - 12))
+        const fitsBelow = (py + slashMenu.height + 12) <= canvas.height
+        slashMenu.y = fitsBelow ? py : Math.max(12, py - slashMenu.height - 32)
+        slashMenu.visible = true
+    }
+
+    function closeSlashMenu() {
+        slashMenu.visible = false
+        slashBlockIndex = -1
+    }
+
+    function slashMenuMove(delta) {
+        slashMenu.moveSelection(delta)
+    }
+
+    function slashMenuAccept() {
+        slashMenu.acceptCurrent()
+    }
+
+    function showFloatingBar(blockIndex, edit, ctrl, midX, topY) {
+        floatingBar.targetBlockIndex = blockIndex
+        floatingBar.targetEdit = edit
+        floatingBar.targetController = ctrl
+        floatingBar.x = Math.max(12, Math.min(midX - floatingBar.width / 2, canvas.width - floatingBar.width - 12))
+        floatingBar.y = Math.max(8, topY - floatingBar.height - 8)
+        floatingBar.visible = true
+    }
+
+    function hideFloatingBar() {
+        floatingBar.visible = false
+    }
+
+    function openLinkEditor() {
+        if (!floatingBar.visible && activeTextEdit && activeInlineCtrl) {
+            const s = activeTextEdit.positionToRectangle(activeTextEdit.selectionStart)
+            const pt = activeTextEdit.mapToItem(canvas, s.x, s.y)
+            showFloatingBar(activeBlockIndex, activeTextEdit, activeInlineCtrl, pt.x, pt.y)
+        }
+        floatingBar.openLinkMode()
+    }
+
+    function focusBlock(row, cursorPos) {
+        if (row < 0 || row >= blockDocument.count) return
+        listView.positionViewAtIndex(row, ListView.Contain)
+        const item = listView.itemAtIndex(row)
+        if (item && typeof item.focusAt === "function") {
+            pendingFocusRow = -1
+            item.focusAt(cursorPos)
+        } else {
+            pendingFocusRow = row
+            pendingFocusCursor = cursorPos
+            deferredFocusTimer.restart()
+        }
+    }
+
+    function focusAdjacentBlock(fromRow, delta) {
+        const target = fromRow + delta
+        if (target < 0) {
+            if (listView.headerItem && typeof listView.headerItem.focusTitle === "function") {
+                listView.headerItem.focusTitle()
+            }
+            return
+        }
+        if (target >= blockDocument.count) return
+        focusBlock(target, delta < 0 ? -1 : 0)
+    }
+
+    Timer {
+        id: deferredFocusTimer
+        interval: 25
+        repeat: false
+        onTriggered: {
+            if (canvas.pendingFocusRow >= 0 && canvas.pendingFocusRow < blockDocument.count) {
+                const item = listView.itemAtIndex(canvas.pendingFocusRow)
+                if (item && typeof item.focusAt === "function") {
+                    item.focusAt(canvas.pendingFocusCursor)
+                }
+                canvas.pendingFocusRow = -1
+            }
+        }
+    }
+
+    Connections {
+        target: blockDocument
+        function onFocusBlockRequested(row, cursorPos) {
+            canvas.focusBlock(row, cursorPos)
+        }
+        function onNoteLoaded() {
+            canvas.closeSlashMenu()
+            canvas.hideFloatingBar()
+            listView.contentY = 0
+        }
+    }
+
+    // Virtualized High-Speed Block ListView
+    ListView {
+        id: listView
+        anchors.fill: parent
+        clip: true
+        cacheBuffer: 1400
+        boundsBehavior: Flickable.StopAtBounds
+        spacing: 2
+        model: blockDocument
+
+        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+        readonly property real contentColumnWidth: Math.min(width - 48, canvas.maxPageWidth + canvas.gutterWidth)
+        readonly property real contentColumnX: Math.max(12, (width - contentColumnWidth) / 2 - canvas.gutterWidth / 2)
+
+        // Editable Note Title directly at top of page
+        header: Item {
+            width: listView.width
+            height: titleField.implicitHeight + 44
+
+            function focusTitle() {
+                titleField.forceActiveFocus()
+                titleField.cursorPosition = titleField.length
+            }
+
+            TextEdit {
+                id: titleField
+                x: listView.contentColumnX + canvas.gutterWidth
+                y: 26
+                width: listView.contentColumnWidth - canvas.gutterWidth
+                wrapMode: TextEdit.Wrap
+                selectByMouse: true
+                font.family: Theme.fontUi
+                font.pixelSize: 30
+                font.weight: Font.Bold
+                color: Theme.textPrimary
+                selectionColor: Theme.accentSoft
+                selectedTextColor: Theme.textPrimary
+
+                property bool syncingTitle: false
+
+                function refreshFromModel() {
+                    if (text !== blockDocument.title && !activeFocus) {
+                        syncingTitle = true
+                        text = blockDocument.title
+                        syncingTitle = false
+                    }
+                }
+
+                Component.onCompleted: {
+                    syncingTitle = true
+                    text = blockDocument.title
+                    syncingTitle = false
+                }
+
+                Connections {
+                    target: blockDocument
+                    function onNoteLoaded() {
+                        titleField.syncingTitle = true
+                        titleField.text = blockDocument.title
+                        titleField.syncingTitle = false
+                    }
+                    function onMetadataChanged() {
+                        titleField.refreshFromModel()
+                    }
+                }
+
+                onTextChanged: {
+                    if (!syncingTitle) {
+                        blockDocument.title = text
+                    }
+                }
+
+                Label {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    visible: titleField.length === 0
+                    text: "Untitled Note"
+                    font: titleField.font
+                    color: Theme.textMuted
+                    opacity: 0.65
+                }
+
+                Keys.onPressed: function(event) {
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Down) {
+                        canvas.focusBlock(0, 0)
+                        event.accepted = true
+                    }
+                }
+            }
+        }
+
+        // Clickable empty canvas bottom area to focus/append a new paragraph effortlessly
+        footer: Item {
+            width: listView.width
+            height: Math.max(180, listView.height * 0.35)
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    canvas.closeSlashMenu()
+                    const last = blockDocument.count - 1
+                    if (last >= 0) {
+                        const item = listView.itemAtIndex(last)
+                        if (item && item.blockType === "paragraph" && item.markdownText.length === 0) {
+                            canvas.focusBlock(last, 0)
+                            return
+                        }
+                    }
+                    blockDocument.appendBlock("paragraph")
+                }
+            }
+        }
+
+        delegate: Item {
+            id: slot
+            required property int index
+            required property var blockId
+            required property string blockType
+            required property string markdownText
+            required property int revision
+            required property int indentLevel
+            required property int listIndex
+            required property bool checked
+            required property bool dropCap
+            required property string codeLanguage
+            required property string imagePath
+            required property string imageCaption
+            required property string taskBoardSummary
+
+            width: listView.width
+            height: wrapperItem.implicitHeight
+
+            function focusAt(cursorPos) {
+                wrapperItem.focusAt(cursorPos)
+            }
+
+            BlockWrapper {
+                id: wrapperItem
+                x: listView.contentColumnX
+                width: listView.contentColumnWidth
+                blockIndex: slot.index
+                blockType: slot.blockType
+                markdownText: slot.markdownText
+                revision: slot.revision
+                indentLevel: slot.indentLevel
+                listIndex: slot.listIndex
+                checked: slot.checked
+                dropCap: slot.dropCap
+                codeLanguage: slot.codeLanguage
+                imagePath: slot.imagePath
+                imageCaption: slot.imageCaption
+                taskBoardSummary: slot.taskBoardSummary
+                canvas: canvas
+            }
+        }
+    }
+
+    // Slash Command & "+" Block Inserter Overlay
+    SlashCommandMenu {
+        id: slashMenu
+
+        onCommandChosen: function(blockType, shouldDropCap) {
+            const targetIdx = canvas.slashBlockIndex
+            const replace = slashMenu.replaceCurrentBlock
+            canvas.closeSlashMenu()
+
+            if (targetIdx < 0) return
+
+            if (replace) {
+                blockDocument.convertBlockType(targetIdx, blockType, "", true)
+                if (shouldDropCap) {
+                    blockDocument.toggleDropCap(targetIdx)
+                }
+            } else {
+                const insertedRow = blockDocument.insertBlockAfter(targetIdx, blockType)
+                if (shouldDropCap) {
+                    blockDocument.toggleDropCap(insertedRow)
+                }
+            }
+        }
+
+        onDismissed: canvas.closeSlashMenu()
+    }
+
+    // Floating Selection Format Toolbar
+    FloatingFormatBar {
+        id: floatingBar
+    }
+}

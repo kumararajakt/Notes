@@ -12,74 +12,25 @@ ApplicationWindow {
     minimumWidth: 820
     minimumHeight: 540
     visible: true
-    title: activeNoteTitle.length > 0 ? (activeNoteTitle + " — Notes") : "Notes"
+    title: blockDocument.hasNote && blockDocument.title.length > 0 ? (blockDocument.title + " — Notes") : "Notes"
     color: Theme.windowBg
 
     property bool showSidebar: true
     property bool showNoteList: true
-    property string activeNotePath: ""
-    property string activeNoteTitle: ""
-    property string activeNoteFolder: ""
-    property var activeNoteTags: []
-    property bool activeNotePinned: false
-    property string saveState: "Saved"
-    property int wordCount: 0
-    property bool isLoadingNote: false
+    property bool rawMarkdownMode: false
 
     function openNote(relPath) {
+        if (rawMarkdownMode && blockDocument.hasNote) {
+            rawMarkdownView.commitToDocument()
+        }
         if (!relPath || relPath.length === 0) {
-            activeNotePath = ""
-            activeNoteTitle = ""
-            activeNoteFolder = ""
-            activeNoteTags = []
-            activeNotePinned = false
-            isLoadingNote = true
-            rawEditor.text = ""
-            isLoadingNote = false
-            wordCount = 0
+            blockDocument.clear()
+            rawMarkdownMode = false
             return
         }
-
-        flushPendingSave()
-
-        activeNotePath = relPath
-        syncActiveNoteMeta()
-
-        isLoadingNote = true
-        rawEditor.text = vaultManager.readRawMarkdown(relPath)
-        isLoadingNote = false
-        updateWordCount(rawEditor.text)
-        saveState = "Saved"
-    }
-
-    function syncActiveNoteMeta() {
-        if (!activeNotePath)
-            return
-        for (let i = 0; i < noteListModel.count; ++i) {
-            const info = noteListModel.noteInfoAt(i)
-            if (info.relPath === activeNotePath) {
-                activeNoteTitle = info.title
-                activeNoteFolder = info.folder
-                activeNoteTags = info.tags
-                activeNotePinned = info.pinned
-                return
-            }
-        }
-        const parts = activeNotePath.split("/")
-        activeNoteFolder = parts.length > 1 ? parts.slice(0, -1).join("/") : ""
-        activeNoteTitle = parts[parts.length - 1].replace(/\.md$/i, "")
-    }
-
-    function updateWordCount(text) {
-        const trimmed = text.trim()
-        wordCount = trimmed.length === 0 ? 0 : trimmed.split(/\s+/).length
-    }
-
-    function flushPendingSave() {
-        if (saveTimer.running && activeNotePath.length > 0) {
-            saveTimer.stop()
-            vaultManager.saveRawMarkdown(activeNotePath, rawEditor.text)
-            saveState = "Saved"
+        blockDocument.loadNote(relPath)
+        if (rawMarkdownMode) {
+            rawMarkdownView.loadFromDocument()
         }
     }
 
@@ -87,31 +38,21 @@ ApplicationWindow {
         const targetFolder = noteListModel.selectedFolder
         const newPath = vaultManager.createNote(targetFolder, "Untitled Note")
         if (newPath.length > 0) {
+            rawMarkdownMode = false
             openNote(newPath)
-            rawEditor.forceActiveFocus()
+            blockCanvas.focusBlock(0, 0)
         }
     }
 
-    Timer {
-        id: saveTimer
-        interval: 400
-        repeat: false
-        onTriggered: {
-            if (root.activeNotePath.length > 0) {
-                vaultManager.saveRawMarkdown(root.activeNotePath, rawEditor.text)
-                root.saveState = "Saved"
-                root.syncActiveNoteMeta()
-            }
-        }
+    function toggleRawMarkdownMode() {
+        if (!blockDocument.hasNote) return
+        rawMarkdownMode = !rawMarkdownMode
     }
 
     Connections {
         target: vaultManager
-        function onIndexUpdated() {
-            root.syncActiveNoteMeta()
-        }
         function onNoteDeleted(relPath) {
-            if (relPath === root.activeNotePath) {
+            if (relPath === blockDocument.relPath) {
                 if (noteListModel.count > 0)
                     root.openNote(noteListModel.relPathAt(0))
                 else
@@ -119,17 +60,16 @@ ApplicationWindow {
             }
         }
         function onNoteMoved(oldPath, newPath) {
-            if (oldPath === root.activeNotePath) {
-                root.activeNotePath = newPath
-                root.syncActiveNoteMeta()
+            if (oldPath === blockDocument.relPath) {
+                blockDocument.loadNote(newPath)
             }
         }
         function onNoteExternallyModified(relPath) {
-            if (relPath === root.activeNotePath && !saveTimer.running) {
-                root.isLoadingNote = true
-                rawEditor.text = vaultManager.readRawMarkdown(relPath)
-                root.isLoadingNote = false
-                root.updateWordCount(rawEditor.text)
+            if (relPath === blockDocument.relPath && !blockDocument.dirty) {
+                blockDocument.loadNote(relPath)
+                if (root.rawMarkdownMode) {
+                    rawMarkdownView.loadFromDocument()
+                }
             }
         }
     }
@@ -140,7 +80,12 @@ ApplicationWindow {
         }
     }
 
-    onClosing: flushPendingSave()
+    onClosing: {
+        if (rawMarkdownMode && blockDocument.hasNote) {
+            rawMarkdownView.commitToDocument()
+        }
+        blockDocument.saveNow()
+    }
 
     // Global keyboard shortcuts
     Shortcut {
@@ -157,7 +102,14 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Ctrl+S"
-        onActivated: root.flushPendingSave()
+        onActivated: {
+            if (root.rawMarkdownMode) rawMarkdownView.commitToDocument()
+            blockDocument.saveNow()
+        }
+    }
+    Shortcut {
+        sequence: "Ctrl+Shift+M"
+        onActivated: root.toggleRawMarkdownMode()
     }
 
     FolderDialog {
@@ -276,7 +228,7 @@ ApplicationWindow {
             NoteListPane {
                 id: noteListPane
                 visible: root.showNoteList
-                activeNotePath: root.activeNotePath
+                activeNotePath: blockDocument.relPath
                 SplitView.preferredWidth: 280
                 SplitView.minimumWidth: 220
                 SplitView.maximumWidth: 440
@@ -287,11 +239,11 @@ ApplicationWindow {
                 onRequestNewNote: root.createNewNote()
             }
 
-            // Pane 3: Editor Canvas Shell
+            // Pane 3: WYSIWYG Block Editor Canvas (with optional Raw Markdown view)
             Rectangle {
                 id: editorPane
                 SplitView.fillWidth: true
-                SplitView.minimumWidth: 360
+                SplitView.minimumWidth: 380
                 color: Theme.canvasBg
 
                 ColumnLayout {
@@ -300,36 +252,24 @@ ApplicationWindow {
 
                     EditorHeader {
                         Layout.fillWidth: true
-                        visible: root.activeNotePath.length > 0
-                        noteTitle: root.activeNoteTitle
-                        noteFolder: root.activeNoteFolder
-                        noteTags: root.activeNoteTags
-                        pinned: root.activeNotePinned
+                        visible: blockDocument.hasNote
+                        noteTitle: blockDocument.title
+                        noteFolder: blockDocument.folder
+                        noteTags: blockDocument.tags
+                        pinned: blockDocument.pinned
+                        canUndo: blockDocument.canUndo
+                        canRedo: blockDocument.canRedo
+                        rawMarkdownMode: root.rawMarkdownMode
 
-                        onTogglePinRequested: {
-                            vaultManager.togglePinNote(root.activeNotePath)
-                            root.syncActiveNoteMeta()
-                        }
-                        onAddTagRequested: function(tag) {
-                            vaultManager.addTagToNote(root.activeNotePath, tag)
-                            root.isLoadingNote = true
-                            rawEditor.text = vaultManager.readRawMarkdown(root.activeNotePath)
-                            root.isLoadingNote = false
-                            root.syncActiveNoteMeta()
-                        }
-                        onRemoveTagRequested: function(tag) {
-                            vaultManager.removeTagFromNote(root.activeNotePath, tag)
-                            root.isLoadingNote = true
-                            rawEditor.text = vaultManager.readRawMarkdown(root.activeNotePath)
-                            root.isLoadingNote = false
-                            root.syncActiveNoteMeta()
-                        }
-                        onTagClicked: function(tag) {
-                            noteListModel.selectTag(tag)
-                        }
+                        onTogglePinRequested: blockDocument.togglePin()
+                        onAddTagRequested: function(tag) { blockDocument.addTag(tag) }
+                        onRemoveTagRequested: function(tag) { blockDocument.removeTag(tag) }
+                        onTagClicked: function(tag) { noteListModel.selectTag(tag) }
+                        onUndoRequested: blockDocument.undo()
+                        onRedoRequested: blockDocument.redo()
+                        onToggleRawModeRequested: root.toggleRawMarkdownMode()
                     }
 
-                    // Phase 1 editor surface (replaced by virtualized WYSIWYG BlockCanvas in Phase 2)
                     Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -337,7 +277,7 @@ ApplicationWindow {
                         // Empty state when no note selected
                         ColumnLayout {
                             anchors.centerIn: parent
-                            visible: root.activeNotePath.length === 0
+                            visible: !blockDocument.hasNote
                             spacing: 12
 
                             Label {
@@ -349,53 +289,31 @@ ApplicationWindow {
                             }
                             Label {
                                 Layout.alignment: Qt.AlignHCenter
-                                text: "Choose a note from the list or start a fresh one."
+                                text: "Create a new note or choose one from the list."
                                 font.pixelSize: 13
                                 color: Theme.textMuted
                             }
                             Button {
                                 Layout.alignment: Qt.AlignHCenter
-                                text: "New Note"
+                                text: "New Note (Ctrl+N)"
                                 highlighted: true
                                 onClicked: root.createNewNote()
                             }
                         }
 
-                        ScrollView {
+                        // Primary WYSIWYG Block Editor Canvas
+                        BlockCanvas {
+                            id: blockCanvas
                             anchors.fill: parent
-                            visible: root.activeNotePath.length > 0
-                            clip: true
-                            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                            visible: blockDocument.hasNote && !root.rawMarkdownMode
+                        }
 
-                            Item {
-                                width: Math.max(editorPane.width, 400)
-                                implicitHeight: Math.max(editorPane.height - 60, rawEditor.implicitHeight + 96)
-
-                                TextArea {
-                                    id: rawEditor
-                                    width: Math.min(parent.width - 72, 760)
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    anchors.top: parent.top
-                                    anchors.topMargin: 28
-                                    wrapMode: TextEdit.Wrap
-                                    font.family: Theme.fontUi
-                                    font.pixelSize: 15
-                                    color: Theme.textPrimary
-                                    selectionColor: Theme.accentSoft
-                                    selectedTextColor: Theme.textPrimary
-                                    placeholderText: "Start writing in plain-text Markdown..."
-                                    placeholderTextColor: Theme.textMuted
-                                    background: null
-
-                                    onTextChanged: {
-                                        if (!root.isLoadingNote && root.activeNotePath.length > 0) {
-                                            root.saveState = "Unsaved..."
-                                            root.updateWordCount(text)
-                                            saveTimer.restart()
-                                        }
-                                    }
-                                }
-                            }
+                        // Optional Raw Markdown Source View (Ctrl+Shift+M)
+                        RawMarkdownView {
+                            id: rawMarkdownView
+                            anchors.fill: parent
+                            visible: blockDocument.hasNote && root.rawMarkdownMode
+                            onRequestVisualMode: root.rawMarkdownMode = false
                         }
                     }
                 }
@@ -408,12 +326,14 @@ ApplicationWindow {
             showSidebar: root.showSidebar
             showNoteList: root.showNoteList
             vaultName: vaultManager.vaultName
-            saveState: root.saveState
-            wordCount: root.wordCount
-            hasActiveNote: root.activeNotePath.length > 0
+            saveState: blockDocument.dirty ? "Saving..." : "Saved"
+            wordCount: blockDocument.wordCount
+            hasActiveNote: blockDocument.hasNote
+            rawMarkdownMode: root.rawMarkdownMode
 
             onToggleSidebar: root.showSidebar = !root.showSidebar
             onToggleNoteList: root.showNoteList = !root.showNoteList
+            onToggleRawMode: root.toggleRawMarkdownMode()
         }
     }
 }

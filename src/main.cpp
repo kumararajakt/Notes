@@ -1,3 +1,5 @@
+#include "core/BlockDocument.h"
+#include "core/InlineFormatController.h"
 #include "storage/FolderTreeModel.h"
 #include "storage/NoteListModel.h"
 #include "storage/TagTreeModel.h"
@@ -9,6 +11,7 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQmlEngine>
 #include <QQuickStyle>
 #include <QSettings>
 
@@ -37,15 +40,19 @@ int main(int argc, char *argv[])
         s.setValue(QStringLiteral("vault/path"), vaultManager.vaultPath());
     });
 
+    qmlRegisterType<notes::InlineFormatController>("Notes", 1, 0, "InlineFormatController");
+
     notes::FolderTreeModel folderTreeModel(&vaultManager);
     notes::TagTreeModel tagTreeModel(&vaultManager);
     notes::NoteListModel noteListModel(&vaultManager);
+    notes::BlockDocument blockDocument(&vaultManager);
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("vaultManager"), &vaultManager);
     engine.rootContext()->setContextProperty(QStringLiteral("folderTreeModel"), &folderTreeModel);
     engine.rootContext()->setContextProperty(QStringLiteral("tagTreeModel"), &tagTreeModel);
     engine.rootContext()->setContextProperty(QStringLiteral("noteListModel"), &noteListModel);
+    engine.rootContext()->setContextProperty(QStringLiteral("blockDocument"), &blockDocument);
     engine.rootContext()->setContextProperty(
         QStringLiteral("systemUiFontFamily"),
         QFontDatabase::systemFont(QFontDatabase::GeneralFont).family());
