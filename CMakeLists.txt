@@ -96,7 +96,6 @@ set_source_files_properties(src/qml/chrome/FolderTreeView.qml PROPERTIES QT_RESO
 set_source_files_properties(src/qml/chrome/TagTreeView.qml PROPERTIES QT_RESOURCE_ALIAS TagTreeView.qml)
 set_source_files_properties(src/qml/chrome/NoteListPane.qml PROPERTIES QT_RESOURCE_ALIAS NoteListPane.qml)
 set_source_files_properties(src/qml/chrome/EditorHeader.qml PROPERTIES QT_RESOURCE_ALIAS EditorHeader.qml)
-set_source_files_properties(src/qml/chrome/StatusBar.qml PROPERTIES QT_RESOURCE_ALIAS StatusBar.qml)
 set_source_files_properties(src/qml/editor/BlockCanvas.qml PROPERTIES QT_RESOURCE_ALIAS BlockCanvas.qml)
 set_source_files_properties(src/qml/editor/DragCoordinator.qml PROPERTIES QT_RESOURCE_ALIAS DragCoordinator.qml)
 set_source_files_properties(src/qml/editor/BlockWrapper.qml PROPERTIES QT_RESOURCE_ALIAS BlockWrapper.qml)
@@ -127,7 +126,6 @@ qt_add_qml_module(NotesApp
         src/qml/chrome/TagTreeView.qml
         src/qml/chrome/NoteListPane.qml
         src/qml/chrome/EditorHeader.qml
-        src/qml/chrome/StatusBar.qml
         src/qml/editor/BlockCanvas.qml
         src/qml/editor/DragCoordinator.qml
         src/qml/editor/BlockWrapper.qml

@@ -9,8 +9,6 @@ Rectangle {
 
     property var orgDrag: null
 
-    signal requestQuickSwitcher()
-    signal requestSettings()
     signal requestNewFolder(string parentFolder)
     signal requestRenameFolder(string relFolder)
 
@@ -84,7 +82,7 @@ Rectangle {
                         Layout.rightMargin: 8
                         implicitHeight: 30
                         radius: Theme.radiusSmall
-                        color: selected ? Theme.accentSoft : (smartArea.containsMouse ? Theme.hoverBg : "transparent")
+                        color: selected ? Theme.accent : (smartArea.containsMouse ? Theme.hoverBg : "transparent")
 
                         RowLayout {
                             anchors.fill: parent
@@ -98,7 +96,7 @@ Rectangle {
                                 font.family: Theme.fontUi
                                 font.pixelSize: 13
                                 font.weight: smartRow.selected ? Font.DemiBold : Font.Normal
-                                color: smartRow.selected ? Theme.accent : Theme.textPrimary
+                                color: smartRow.selected ? Theme.accentText : Theme.textPrimary
                                 elide: Text.ElideRight
                             }
 
@@ -106,7 +104,7 @@ Rectangle {
                                 visible: smartRow.modelData.count >= 0
                                 text: smartRow.modelData.count
                                 font.pixelSize: 11
-                                color: Theme.textMuted
+                                color: smartRow.selected ? Theme.accentText : Theme.textMuted
                             }
                         }
 
@@ -214,43 +212,6 @@ Rectangle {
                 }
 
                 Item { height: 16 }
-            }
-        }
-
-        // Sidebar Footer: Quick Search & Settings
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: 38
-            color: "transparent"
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: 1
-                color: Theme.borderSubtle
-            }
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 8
-                anchors.rightMargin: 8
-                spacing: 4
-
-                ToolButton {
-                    Layout.fillWidth: true
-                    text: "Quick Jump (Ctrl+K)"
-                    font.pixelSize: 11
-                    implicitHeight: 28
-                    onClicked: sidebar.requestQuickSwitcher()
-                }
-
-                ToolButton {
-                    text: "Settings"
-                    font.pixelSize: 11
-                    implicitHeight: 28
-                    onClicked: sidebar.requestSettings()
-                }
             }
         }
     }

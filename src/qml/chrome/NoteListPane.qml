@@ -8,10 +8,12 @@ Rectangle {
     color: Theme.listBg
 
     property string activeNotePath: ""
+    property bool showSidebar: true
     property var orgDrag: null
 
     signal noteSelected(string relPath)
     signal requestNewNote()
+    signal toggleSidebar()
 
     ColumnLayout {
         anchors.fill: parent
@@ -25,9 +27,19 @@ Rectangle {
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 12
+                anchors.leftMargin: 6
                 anchors.rightMargin: 8
                 spacing: 6
+
+                ToolButton {
+                    text: pane.showSidebar ? "⇤" : "⇥"
+                    font.pixelSize: 13
+                    implicitWidth: 28
+                    implicitHeight: 28
+                    onClicked: pane.toggleSidebar()
+                    ToolTip.visible: hovered
+                    ToolTip.text: pane.showSidebar ? "Hide Sidebar (Ctrl+\\)" : "Show Sidebar (Ctrl+\\)"
+                }
 
                 Label {
                     Layout.fillWidth: true
@@ -123,9 +135,20 @@ Rectangle {
                 x: 8
                 height: cardContent.implicitHeight + 20
                 radius: Theme.radiusMedium
-                color: isCurrent ? Theme.accentSoft : (cardArea.containsMouse ? Theme.hoverBg : "transparent")
-                border.width: isCurrent ? 1 : 0
-                border.color: isCurrent ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35) : "transparent"
+                color: isCurrent ? Theme.noteSelectedBg : (cardArea.containsMouse ? Theme.hoverBg : "transparent")
+                border.width: 0
+
+                // Subtle hairline divider below unselected cards
+                Rectangle {
+                    visible: !card.isCurrent
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    height: 1
+                    color: Theme.borderSubtle
+                }
 
                 ColumnLayout {
                     id: cardContent

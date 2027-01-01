@@ -108,13 +108,7 @@ ApplicationWindow {
                 onTriggered: root.showSidebar = !root.showSidebar
             }
             Platform.MenuItem {
-                text: qsTr("Show Note &List")
-                checkable: true
-                checked: root.showNoteList
-                onTriggered: root.showNoteList = !root.showNoteList
-            }
-            Platform.MenuItem {
-                text: qsTr("&Focus Mode")
+                text: qsTr("&Toggle Sidebar")
                 shortcut: "F11"
                 onTriggered: root.toggleFocusMode()
             }
@@ -136,16 +130,13 @@ ApplicationWindow {
     }
 
     property bool showSidebar: true
-    property bool showNoteList: true
     property bool rawMarkdownMode: false
     property int readingWidth: 740
     property int bodyFontSize: 15
     property string dropCapSerif: "DejaVu Serif"
 
     function toggleFocusMode() {
-        const collapse = showSidebar || showNoteList
-        showSidebar = !collapse
-        showNoteList = !collapse
+        showSidebar = !showSidebar
     }
 
     function openVersionHistory() {
@@ -466,8 +457,6 @@ ApplicationWindow {
                 SplitView.minimumWidth: 180
                 SplitView.maximumWidth: 360
 
-                onRequestQuickSwitcher: quickSwitcher.open()
-                onRequestSettings: settingsDialog.open()
                 onRequestNewFolder: function(parentFolder) {
                     newFolderDialog.parentFolder = parentFolder
                     newFolderDialog.open()
@@ -481,8 +470,8 @@ ApplicationWindow {
             // Pane 2: Note List & Live Search
             NoteListPane {
                 id: noteListPane
-                visible: root.showNoteList
                 activeNotePath: blockDocument.relPath
+                showSidebar: root.showSidebar
                 orgDrag: orgDrag
                 SplitView.preferredWidth: 280
                 SplitView.minimumWidth: 220
@@ -492,6 +481,7 @@ ApplicationWindow {
                     root.openNote(relPath)
                 }
                 onRequestNewNote: root.createNewNote()
+                onToggleSidebar: root.showSidebar = !root.showSidebar
             }
 
             // Pane 3: WYSIWYG Block Editor Canvas (with optional Raw Markdown view)
@@ -515,6 +505,8 @@ ApplicationWindow {
                         canUndo: blockDocument.canUndo
                         canRedo: blockDocument.canRedo
                         rawMarkdownMode: root.rawMarkdownMode
+                        dirty: blockDocument.dirty
+                        wordCount: blockDocument.wordCount
 
                         onTogglePinRequested: blockDocument.togglePin()
                         onAddTagRequested: function(tag) { blockDocument.addTag(tag) }
@@ -586,24 +578,6 @@ ApplicationWindow {
                     }
                 }
             }
-        }
-
-        // Bottom Status Bar
-        StatusBar {
-            Layout.fillWidth: true
-            showSidebar: root.showSidebar
-            showNoteList: root.showNoteList
-            vaultName: vaultManager.vaultName
-            saveState: blockDocument.dirty ? "Saving..." : "Saved"
-            wordCount: blockDocument.wordCount
-            hasActiveNote: blockDocument.hasNote
-            rawMarkdownMode: root.rawMarkdownMode
-
-            onToggleSidebar: root.showSidebar = !root.showSidebar
-            onToggleNoteList: root.showNoteList = !root.showNoteList
-            onToggleRawMode: root.toggleRawMarkdownMode()
-            onHistoryRequested: root.openVersionHistory()
-            onSettingsRequested: settingsDialog.open()
         }
     }
 

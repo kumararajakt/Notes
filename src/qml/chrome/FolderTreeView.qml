@@ -59,7 +59,7 @@ ColumnLayout {
             Layout.rightMargin: 8
             implicitHeight: 28
             radius: Theme.radiusSmall
-            color: isValidDropTarget ? Theme.accentSoft : (selected ? Theme.accentSoft : (rowArea.containsMouse ? Theme.hoverBg : "transparent"))
+            color: isValidDropTarget ? Theme.accentSoft : (selected ? Theme.accent : (rowArea.containsMouse ? Theme.hoverBg : "transparent"))
             border.width: isValidDropTarget ? 1.5 : 0
             border.color: Theme.accent
 
@@ -75,7 +75,7 @@ ColumnLayout {
                     horizontalAlignment: Text.AlignHCenter
                     text: rowItem.hasChildren ? (rowItem.expanded ? "▾" : "▸") : ""
                     font.pixelSize: 11
-                    color: Theme.textMuted
+                    color: rowItem.selected ? Theme.accentText : Theme.textMuted
 
                     MouseArea {
                         anchors.fill: parent
@@ -91,7 +91,7 @@ ColumnLayout {
                     font.family: Theme.fontUi
                     font.pixelSize: 13
                     font.weight: rowItem.selected ? Font.DemiBold : Font.Normal
-                    color: rowItem.selected ? Theme.accent : Theme.textPrimary
+                    color: rowItem.selected ? Theme.accentText : Theme.textPrimary
                     elide: Text.ElideRight
                 }
 
@@ -99,7 +99,7 @@ ColumnLayout {
                     visible: rowItem.noteCount > 0
                     text: rowItem.noteCount
                     font.pixelSize: 11
-                    color: Theme.textMuted
+                    color: rowItem.selected ? Theme.accentText : Theme.textMuted
                 }
             }
 

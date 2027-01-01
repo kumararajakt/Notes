@@ -15,6 +15,8 @@ Rectangle {
     property bool canUndo: false
     property bool canRedo: false
     property bool rawMarkdownMode: false
+    property bool dirty: false
+    property int wordCount: 0
 
     signal togglePinRequested()
     signal addTagRequested(string tag)
@@ -51,6 +53,13 @@ Rectangle {
                 elide: Text.ElideMiddle
             }
 
+            Label {
+                text: header.dirty ? "Saving..." : (header.wordCount + (header.wordCount === 1 ? " word" : " words"))
+                font.pixelSize: 11
+                color: header.dirty ? Theme.accent : Theme.textMuted
+                rightPadding: 4
+            }
+
             ToolButton {
                 text: "↶"
                 enabled: header.canUndo && !header.rawMarkdownMode
@@ -82,6 +91,7 @@ Rectangle {
             }
 
             ToolButton {
+                visible: gitHistory.enabled
                 text: "History"
                 font.pixelSize: 11
                 implicitHeight: 26
@@ -98,14 +108,16 @@ Rectangle {
             }
 
             ToolButton {
+                id: moreBtn
                 text: "⋯"
                 font.pixelSize: 14
                 implicitWidth: 26
                 implicitHeight: 26
-                onClicked: noteActionsMenu.popup()
+                onClicked: noteActionsMenu.popup(moreBtn, moreBtn.width - noteActionsMenu.width, moreBtn.height + 4)
 
                 Menu {
                     id: noteActionsMenu
+                    width: 250
                     MenuItem {
                         text: "Save Version Checkpoint (Ctrl+Shift+S)"
                         onTriggered: header.checkpointRequested()
