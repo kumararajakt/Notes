@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import Notes 1.0
 
 Item {
-    id: canvas
+    id: rootCanvas
 
     signal lightboxRequested(string imageUrl, string caption)
     signal externalMarkdownImported(string relPath)
@@ -74,11 +74,18 @@ Item {
         onAccepted: {
             const rel = imageAssetManager.importImageFile(selectedFile.toString())
             if (rel.length === 0) return
-            if (canvas.imagePickerReplaceRow >= 0) {
-                blockDocument.replaceImage(canvas.imagePickerReplaceRow, rel)
+            if (rootCanvas.imagePickerReplaceRow >= 0) {
+                blockDocument.replaceImage(rootCanvas.imagePickerReplaceRow, rel)
             } else {
-                blockDocument.insertImageAfter(canvas.imagePickerInsertAfterRow, rel, "")
+                blockDocument.insertImageAfter(rootCanvas.imagePickerInsertAfterRow, rel, "")
             }
+        }
+    }
+
+    function setActiveBlock(row) {
+        if (activeBlockIndex !== row) {
+            activeBlockIndex = row
+            syncActiveBlockMeta()
         }
     }
 
@@ -94,8 +101,8 @@ Item {
         slashMenu.query = query
         slashMenu.replaceCurrentBlock = replaceCurrent
         slashMenu.currentIndex = 0
-        slashMenu.x = Math.max(12, Math.min(px, canvas.width - slashMenu.width - 12))
-        const fitsBelow = (py + slashMenu.height + 12) <= canvas.height
+        slashMenu.x = Math.max(12, Math.min(px, rootCanvas.width - slashMenu.width - 12))
+        const fitsBelow = (py + slashMenu.height + 12) <= rootCanvas.height
         slashMenu.y = fitsBelow ? py : Math.max(12, py - slashMenu.height - 32)
         slashMenu.visible = true
     }
@@ -117,7 +124,7 @@ Item {
         floatingBar.targetBlockIndex = blockIndex
         floatingBar.targetEdit = edit
         floatingBar.targetController = ctrl
-        floatingBar.x = Math.max(12, Math.min(midX - floatingBar.width / 2, canvas.width - floatingBar.width - 12))
+        floatingBar.x = Math.max(12, Math.min(midX - floatingBar.width / 2, rootCanvas.width - floatingBar.width - 12))
         floatingBar.y = Math.max(8, topY - floatingBar.height - 8)
         floatingBar.visible = true
     }
@@ -129,7 +136,7 @@ Item {
     function openLinkEditor() {
         if (!floatingBar.visible && activeTextEdit && activeInlineCtrl) {
             const s = activeTextEdit.positionToRectangle(activeTextEdit.selectionStart)
-            const pt = activeTextEdit.mapToItem(canvas, s.x, s.y)
+            const pt = activeTextEdit.mapToItem(rootCanvas, s.x, s.y)
             showFloatingBar(activeBlockIndex, activeTextEdit, activeInlineCtrl, pt.x, pt.y)
         }
         floatingBar.openLinkMode()
@@ -137,6 +144,7 @@ Item {
 
     function focusBlock(row, cursorPos) {
         if (row < 0 || row >= blockDocument.count) return
+        listView.forceLayout()
         listView.positionViewAtIndex(row, ListView.Contain)
         const item = listView.itemAtIndex(row)
         if (item && typeof item.focusAt === "function") {
@@ -166,12 +174,14 @@ Item {
         interval: 25
         repeat: false
         onTriggered: {
-            if (canvas.pendingFocusRow >= 0 && canvas.pendingFocusRow < blockDocument.count) {
-                const item = listView.itemAtIndex(canvas.pendingFocusRow)
+            if (rootCanvas.pendingFocusRow >= 0 && rootCanvas.pendingFocusRow < blockDocument.count) {
+                listView.forceLayout()
+                listView.positionViewAtIndex(rootCanvas.pendingFocusRow, ListView.Contain)
+                const item = listView.itemAtIndex(rootCanvas.pendingFocusRow)
                 if (item && typeof item.focusAt === "function") {
-                    item.focusAt(canvas.pendingFocusCursor)
+                    item.focusAt(rootCanvas.pendingFocusCursor)
                 }
-                canvas.pendingFocusRow = -1
+                rootCanvas.pendingFocusRow = -1
             }
         }
     }
@@ -179,22 +189,22 @@ Item {
     Connections {
         target: blockDocument
         function onFocusBlockRequested(row, cursorPos) {
-            canvas.focusBlock(row, cursorPos)
+            rootCanvas.focusBlock(row, cursorPos)
         }
         function onDataChanged() {
-            canvas.syncActiveBlockMeta()
+            rootCanvas.syncActiveBlockMeta()
         }
         function onModelReset() {
-            canvas.syncActiveBlockMeta()
+            rootCanvas.syncActiveBlockMeta()
         }
         function onNoteLoaded() {
-            canvas.closeSlashMenu()
-            canvas.hideFloatingBar()
+            rootCanvas.closeSlashMenu()
+            rootCanvas.hideFloatingBar()
             dragCoord.clearSelection()
             dragCoord.cancelDrag()
             listView.contentY = 0
-            canvas.activeBlockIndex = 0
-            canvas.syncActiveBlockMeta()
+            rootCanvas.activeBlockIndex = 0
+            rootCanvas.syncActiveBlockMeta()
         }
     }
 
@@ -252,7 +262,7 @@ Item {
                 }
             }
             if (lastImportedNote.length > 0) {
-                canvas.externalMarkdownImported(lastImportedNote)
+                rootCanvas.externalMarkdownImported(lastImportedNote)
             }
         }
     }
@@ -269,10 +279,10 @@ Item {
 
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-        readonly property real contentColumnWidth: Math.min(width - 48, canvas.maxPageWidth + canvas.gutterWidth)
-        readonly property real contentColumnX: Math.max(12, (width - contentColumnWidth) / 2 - canvas.gutterWidth / 2)
-        readonly property int bodyFontSize: canvas.bodyFontSize
-        readonly property string dropCapSerif: canvas.dropCapSerif
+        readonly property real contentColumnWidth: Math.min(width - 48, rootCanvas.maxPageWidth + rootCanvas.gutterWidth)
+        readonly property real contentColumnX: Math.max(12, (width - contentColumnWidth) / 2 - rootCanvas.gutterWidth / 2)
+        readonly property int bodyFontSize: rootCanvas.bodyFontSize
+        readonly property string dropCapSerif: rootCanvas.dropCapSerif
 
         // Editable Note Title directly at top of page
         header: Item {
@@ -286,9 +296,9 @@ Item {
 
             TextEdit {
                 id: titleField
-                x: listView.contentColumnX + canvas.gutterWidth
+                x: listView.contentColumnX + rootCanvas.gutterWidth
                 y: 26
-                width: listView.contentColumnWidth - canvas.gutterWidth
+                width: listView.contentColumnWidth - rootCanvas.gutterWidth
                 wrapMode: TextEdit.Wrap
                 selectByMouse: true
                 font.family: Theme.fontUi
@@ -344,7 +354,7 @@ Item {
 
                 Keys.onPressed: function(event) {
                     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Down) {
-                        canvas.focusBlock(0, 0)
+                        rootCanvas.focusBlock(0, 0)
                         event.accepted = true
                     }
                 }
@@ -359,12 +369,12 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 onClicked: {
-                    canvas.closeSlashMenu()
+                    rootCanvas.closeSlashMenu()
                     const last = blockDocument.count - 1
                     if (last >= 0) {
                         const item = listView.itemAtIndex(last)
                         if (item && item.blockType === "paragraph" && item.markdownText.length === 0) {
-                            canvas.focusBlock(last, 0)
+                            rootCanvas.focusBlock(last, 0)
                             return
                         }
                     }
@@ -416,7 +426,7 @@ Item {
                 imageWidthPercent: slot.imageWidthPercent
                 imageAlign: slot.imageAlign
                 taskBoardSummary: slot.taskBoardSummary
-                canvas: canvas
+                canvas: rootCanvas
                 dragCoordinator: dragCoord
                 bodyFontSize: listView.bodyFontSize
                 dropCapSerif: listView.dropCapSerif
@@ -428,7 +438,7 @@ Item {
     DragCoordinator {
         id: dragCoord
         listView: listView
-        canvas: canvas
+        canvas: rootCanvas
     }
 
     // Slash Command & "+" Block Inserter Overlay
@@ -436,9 +446,9 @@ Item {
         id: slashMenu
 
         onCommandChosen: function(blockType, shouldDropCap) {
-            const targetIdx = canvas.slashBlockIndex
+            const targetIdx = rootCanvas.slashBlockIndex
             const replace = slashMenu.replaceCurrentBlock
-            canvas.closeSlashMenu()
+            rootCanvas.closeSlashMenu()
 
             if (targetIdx < 0) return
 
@@ -446,7 +456,7 @@ Item {
                 if (replace) {
                     blockDocument.updateBlockText(targetIdx, "", false)
                 }
-                canvas.openImagePicker(targetIdx, -1)
+                rootCanvas.openImagePicker(targetIdx, -1)
                 return
             }
 
@@ -463,7 +473,7 @@ Item {
             }
         }
 
-        onDismissed: canvas.closeSlashMenu()
+        onDismissed: rootCanvas.closeSlashMenu()
     }
 
     // Floating Selection Format Toolbar
@@ -477,11 +487,11 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 16
         anchors.horizontalCenter: parent.horizontalCenter
-        canvas: canvas
-        activeEdit: canvas.activeTextEdit
-        activeController: canvas.activeInlineCtrl
-        activeBlockIndex: canvas.activeBlockIndex
-        activeBlockType: canvas.activeBlockType
-        activeDropCap: canvas.activeDropCap
+        canvas: rootCanvas
+        activeEdit: rootCanvas.activeTextEdit
+        activeController: rootCanvas.activeInlineCtrl
+        activeBlockIndex: rootCanvas.activeBlockIndex
+        activeBlockType: rootCanvas.activeBlockType
+        activeDropCap: rootCanvas.activeDropCap
     }
 }

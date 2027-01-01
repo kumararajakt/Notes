@@ -47,6 +47,13 @@ Rectangle {
         }
         if (blockDocument.count === 0) {
             blockDocument.appendBlock(targetType)
+            return
+        }
+        // If cursor is on an empty paragraph, convert it in-place; otherwise insert right after the active block
+        const isEmptyParagraph = (activeBlockType === "paragraph" && !activeDropCap
+                                  && activeEdit && activeEdit.length === 0)
+        if (isEmptyParagraph && idx >= 0) {
+            blockDocument.convertBlockType(idx, targetType)
         } else {
             blockDocument.insertBlockAfter(idx, targetType)
         }

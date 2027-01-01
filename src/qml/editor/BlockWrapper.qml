@@ -70,6 +70,14 @@ Item {
         id: rowHover
     }
 
+    TapHandler {
+        onTapped: {
+            if (wrapper.canvas && wrapper.blockIndex >= 0) {
+                wrapper.canvas.setActiveBlock(wrapper.blockIndex)
+            }
+        }
+    }
+
     // Left hover gutter: "+" inserter & "⋮⋮" block menu / drag handle
     Row {
         id: gutter

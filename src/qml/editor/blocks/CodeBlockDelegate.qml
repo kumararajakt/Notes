@@ -7,6 +7,11 @@ Item {
     id: root
 
     property int blockIndex: -1
+    onBlockIndexChanged: {
+        if (codeEdit.activeFocus && root.canvas) {
+            root.canvas.setActiveEditor(root.blockIndex, codeEdit, codeCtrl)
+        }
+    }
     property string markdownText: ""
     property string codeLanguage: ""
     property int revision: 0

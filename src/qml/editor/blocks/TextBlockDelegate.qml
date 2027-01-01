@@ -7,6 +7,11 @@ Item {
     id: root
 
     property int blockIndex: -1
+    onBlockIndexChanged: {
+        if (edit.activeFocus && root.canvas) {
+            root.canvas.setActiveEditor(root.blockIndex, edit, inlineCtrl)
+        }
+    }
     property string blockType: "paragraph"
     property string markdownText: ""
     property int revision: 0

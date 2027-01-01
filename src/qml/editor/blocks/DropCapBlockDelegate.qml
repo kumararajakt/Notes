@@ -5,6 +5,11 @@ Item {
     id: root
 
     property int blockIndex: -1
+    onBlockIndexChanged: {
+        if (dropCapItem.activeFocus && root.canvas) {
+            root.canvas.setActiveEditor(root.blockIndex, dropCapItem, dropCapItem.formatController)
+        }
+    }
     property string markdownText: ""
     property int revision: 0
     property int bodyFontSize: 15
