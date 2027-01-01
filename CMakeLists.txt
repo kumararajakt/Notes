@@ -41,6 +41,8 @@ add_library(notes_core STATIC
     src/core/MarkdownCodec.cpp
     src/core/TaskBoardModel.h
     src/core/TaskBoardModel.cpp
+    src/history/GitHistoryService.h
+    src/history/GitHistoryService.cpp
     src/items/DropCapParagraphItem.h
     src/items/DropCapParagraphItem.cpp
     src/storage/AsyncImageProvider.h
@@ -108,6 +110,9 @@ set_source_files_properties(src/qml/editor/blocks/QuoteBlockDelegate.qml PROPERT
 set_source_files_properties(src/qml/editor/blocks/CodeBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS CodeBlockDelegate.qml)
 set_source_files_properties(src/qml/editor/blocks/DividerBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS DividerBlockDelegate.qml)
 set_source_files_properties(src/qml/overlays/ImageLightbox.qml PROPERTIES QT_RESOURCE_ALIAS ImageLightbox.qml)
+set_source_files_properties(src/qml/overlays/VersionHistoryDrawer.qml PROPERTIES QT_RESOURCE_ALIAS VersionHistoryDrawer.qml)
+set_source_files_properties(src/qml/overlays/QuickSwitcherDialog.qml PROPERTIES QT_RESOURCE_ALIAS QuickSwitcherDialog.qml)
+set_source_files_properties(src/qml/overlays/SettingsDialog.qml PROPERTIES QT_RESOURCE_ALIAS SettingsDialog.qml)
 
 qt_add_qml_module(NotesApp
     URI Notes
@@ -136,6 +141,9 @@ qt_add_qml_module(NotesApp
         src/qml/editor/blocks/CodeBlockDelegate.qml
         src/qml/editor/blocks/DividerBlockDelegate.qml
         src/qml/overlays/ImageLightbox.qml
+        src/qml/overlays/VersionHistoryDrawer.qml
+        src/qml/overlays/QuickSwitcherDialog.qml
+        src/qml/overlays/SettingsDialog.qml
 )
 
 target_link_libraries(NotesApp PRIVATE

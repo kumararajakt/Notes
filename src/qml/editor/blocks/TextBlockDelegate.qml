@@ -14,15 +14,16 @@ Item {
     property int listIndex: 1
     property bool checked: false
     property bool dropCap: false
+    property int bodyFontSize: 15
     property var canvas: null
 
     readonly property bool isHeading: blockType === "heading1" || blockType === "heading2" || blockType === "heading3"
     readonly property bool isList: blockType === "bulletList" || blockType === "numberedList" || blockType === "checklist"
     readonly property int fontSize: {
-        if (blockType === "heading1") return 26
-        if (blockType === "heading2") return 20
-        if (blockType === "heading3") return 17
-        return 15
+        if (blockType === "heading1") return bodyFontSize + 11
+        if (blockType === "heading2") return bodyFontSize + 5
+        if (blockType === "heading3") return bodyFontSize + 2
+        return bodyFontSize
     }
     readonly property int topSpace: {
         if (blockType === "heading1") return 14

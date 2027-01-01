@@ -63,6 +63,7 @@ public:
     Q_INVOKABLE bool togglePinNote(const QString &relPath);
     Q_INVOKABLE bool addTagToNote(const QString &relPath, const QString &tag);
     Q_INVOKABLE bool removeTagFromNote(const QString &relPath, const QString &tag);
+    Q_INVOKABLE QVariantList searchQuick(const QString &query, int limit = 15) const;
 
 signals:
     void vaultChanged();

@@ -18,6 +18,42 @@ ApplicationWindow {
     property bool showSidebar: true
     property bool showNoteList: true
     property bool rawMarkdownMode: false
+    property int readingWidth: 740
+    property int bodyFontSize: 15
+    property string dropCapSerif: "DejaVu Serif"
+
+    function toggleFocusMode() {
+        const collapse = showSidebar || showNoteList
+        showSidebar = !collapse
+        showNoteList = !collapse
+    }
+
+    function openVersionHistory() {
+        if (!blockDocument.hasNote) return
+        if (historyDrawer.opened) {
+            historyDrawer.close()
+        } else {
+            historyDrawer.openForNote(blockDocument.relPath)
+        }
+    }
+
+    function saveVersionCheckpoint() {
+        if (!blockDocument.hasNote) return
+        if (rawMarkdownMode) rawMarkdownView.commitToDocument()
+        blockDocument.saveNow()
+        if (!gitHistory.enabled) {
+            historyDrawer.openForNote(blockDocument.relPath)
+        } else {
+            gitHistory.createSnapshot("Checkpoint: " + blockDocument.title)
+        }
+    }
+
+    function openSelfContainedExport() {
+        if (!blockDocument.hasNote) return
+        if (rawMarkdownMode) rawMarkdownView.commitToDocument()
+        blockDocument.saveNow()
+        exportMdDialog.open()
+    }
 
     // Shared sidebar/note-list drag coordinator (note -> folder/tag, folder -> folder/root)
     QtObject {
@@ -159,11 +195,19 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Ctrl+\\"
-        onActivated: {
-            const collapse = root.showSidebar || root.showNoteList
-            root.showSidebar = !collapse
-            root.showNoteList = !collapse
-        }
+        onActivated: root.toggleFocusMode()
+    }
+    Shortcut {
+        sequence: "F11"
+        onActivated: root.toggleFocusMode()
+    }
+    Shortcut {
+        sequence: "Ctrl+K"
+        onActivated: quickSwitcher.open()
+    }
+    Shortcut {
+        sequence: "Ctrl+,"
+        onActivated: settingsDialog.open()
     }
     Shortcut {
         sequence: "Ctrl+S"
@@ -173,8 +217,23 @@ ApplicationWindow {
         }
     }
     Shortcut {
+        sequence: "Ctrl+Shift+S"
+        onActivated: root.saveVersionCheckpoint()
+    }
+    Shortcut {
         sequence: "Ctrl+Shift+M"
         onActivated: root.toggleRawMarkdownMode()
+    }
+
+    FileDialog {
+        id: exportMdDialog
+        title: "Export Self-Contained Markdown"
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "md"
+        nameFilters: ["Markdown files (*.md)"]
+        onAccepted: {
+            imageAssetManager.exportNoteSelfContained(blockDocument.relPath, selectedFile.toString())
+        }
     }
 
     FolderDialog {
@@ -280,6 +339,8 @@ ApplicationWindow {
                 SplitView.maximumWidth: 360
 
                 onRequestSwitchVault: vaultPickerDialog.open()
+                onRequestQuickSwitcher: quickSwitcher.open()
+                onRequestSettings: settingsDialog.open()
                 onRequestNewFolder: function(parentFolder) {
                     newFolderDialog.parentFolder = parentFolder
                     newFolderDialog.open()
@@ -335,6 +396,10 @@ ApplicationWindow {
                         onUndoRequested: blockDocument.undo()
                         onRedoRequested: blockDocument.redo()
                         onToggleRawModeRequested: root.toggleRawMarkdownMode()
+                        onHistoryRequested: root.openVersionHistory()
+                        onCheckpointRequested: root.saveVersionCheckpoint()
+                        onExportSelfContainedRequested: root.openSelfContainedExport()
+                        onDeleteNoteRequested: vaultManager.deleteNote(blockDocument.relPath)
                     }
 
                     Item {
@@ -373,6 +438,9 @@ ApplicationWindow {
                             id: blockCanvas
                             anchors.fill: parent
                             visible: blockDocument.hasNote && !root.rawMarkdownMode
+                            maxPageWidth: root.readingWidth
+                            bodyFontSize: root.bodyFontSize
+                            dropCapSerif: root.dropCapSerif
                             onLightboxRequested: function(url, cap) {
                                 imageLightbox.open(url, cap)
                             }
@@ -407,7 +475,51 @@ ApplicationWindow {
             onToggleSidebar: root.showSidebar = !root.showSidebar
             onToggleNoteList: root.showNoteList = !root.showNoteList
             onToggleRawMode: root.toggleRawMarkdownMode()
+            onHistoryRequested: root.openVersionHistory()
+            onSettingsRequested: settingsDialog.open()
         }
+    }
+
+    // Slide-over Private Version History Drawer
+    VersionHistoryDrawer {
+        id: historyDrawer
+        onNoteRestored: function(relPath) {
+            blockDocument.loadNote(relPath)
+            if (root.rawMarkdownMode) rawMarkdownView.loadFromDocument()
+        }
+        onCopyCreated: function(newRelPath) {
+            root.openNote(newRelPath)
+        }
+    }
+
+    // Ctrl+K Quick Switcher & Command Palette
+    QuickSwitcherDialog {
+        id: quickSwitcher
+        onNoteChosen: function(relPath) {
+            root.openNote(relPath)
+        }
+        onCommandTriggered: function(cmdId) {
+            if (cmdId === "newNote") root.createNewNote()
+            else if (cmdId === "focusMode") root.toggleFocusMode()
+            else if (cmdId === "rawMode") root.toggleRawMarkdownMode()
+            else if (cmdId === "history") root.openVersionHistory()
+            else if (cmdId === "checkpoint") root.saveVersionCheckpoint()
+            else if (cmdId === "exportMd") root.openSelfContainedExport()
+            else if (cmdId === "settings") settingsDialog.open()
+        }
+    }
+
+    // Settings Dialog (Ctrl+,)
+    SettingsDialog {
+        id: settingsDialog
+        readingWidth: root.readingWidth
+        bodyFontSize: root.bodyFontSize
+        dropCapSerif: root.dropCapSerif
+
+        onRequestSwitchVault: vaultPickerDialog.open()
+        onReadingWidthUpdated: function(px) { root.readingWidth = px }
+        onBodyFontSizeUpdated: function(px) { root.bodyFontSize = px }
+        onDropCapSerifUpdated: function(family) { root.dropCapSerif = family }
     }
 
     // Floating Sidebar Organization Drag Ghost

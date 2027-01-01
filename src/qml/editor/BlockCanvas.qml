@@ -10,7 +10,9 @@ Item {
     signal lightboxRequested(string imageUrl, string caption)
     signal externalMarkdownImported(string relPath)
 
-    readonly property int maxPageWidth: 740
+    property int maxPageWidth: 740
+    property int bodyFontSize: 15
+    property string dropCapSerif: "DejaVu Serif"
     readonly property alias dragCoordinator: dragCoord
     readonly property int gutterWidth: 52
 
@@ -245,6 +247,8 @@ Item {
 
         readonly property real contentColumnWidth: Math.min(width - 48, canvas.maxPageWidth + canvas.gutterWidth)
         readonly property real contentColumnX: Math.max(12, (width - contentColumnWidth) / 2 - canvas.gutterWidth / 2)
+        readonly property int bodyFontSize: canvas.bodyFontSize
+        readonly property string dropCapSerif: canvas.dropCapSerif
 
         // Editable Note Title directly at top of page
         header: Item {
@@ -390,6 +394,8 @@ Item {
                 taskBoardSummary: slot.taskBoardSummary
                 canvas: canvas
                 dragCoordinator: dragCoord
+                bodyFontSize: listView.bodyFontSize
+                dropCapSerif: listView.dropCapSerif
             }
         }
     }

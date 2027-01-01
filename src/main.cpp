@@ -1,6 +1,7 @@
 #include "core/BlockDocument.h"
 #include "core/InlineFormatController.h"
 #include "core/TaskBoardModel.h"
+#include "history/GitHistoryService.h"
 #include "items/DropCapParagraphItem.h"
 #include "storage/AsyncImageProvider.h"
 #include "storage/FolderTreeModel.h"
@@ -53,6 +54,9 @@ int main(int argc, char *argv[])
     notes::NoteListModel noteListModel(&vaultManager);
     notes::BlockDocument blockDocument(&vaultManager);
     notes::ImageAssetManager imageAssetManager(&vaultManager);
+    notes::GitHistoryService gitHistory(&vaultManager);
+
+    QObject::connect(&blockDocument, &notes::BlockDocument::saved, &gitHistory, &notes::GitHistoryService::notifyNoteSaved);
 
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("notes-asset"), new notes::AsyncImageProvider(&vaultManager));
@@ -62,6 +66,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("noteListModel"), &noteListModel);
     engine.rootContext()->setContextProperty(QStringLiteral("blockDocument"), &blockDocument);
     engine.rootContext()->setContextProperty(QStringLiteral("imageAssetManager"), &imageAssetManager);
+    engine.rootContext()->setContextProperty(QStringLiteral("gitHistory"), &gitHistory);
     engine.rootContext()->setContextProperty(
         QStringLiteral("systemUiFontFamily"),
         QFontDatabase::systemFont(QFontDatabase::GeneralFont).family());

@@ -23,6 +23,10 @@ Rectangle {
     signal undoRequested()
     signal redoRequested()
     signal toggleRawModeRequested()
+    signal historyRequested()
+    signal checkpointRequested()
+    signal exportSelfContainedRequested()
+    signal deleteNoteRequested()
 
     ColumnLayout {
         id: contentCol
@@ -78,10 +82,44 @@ Rectangle {
             }
 
             ToolButton {
+                text: "History"
+                font.pixelSize: 11
+                implicitHeight: 26
+                onClicked: header.historyRequested()
+                ToolTip.visible: hovered
+                ToolTip.text: "Open Version History"
+            }
+
+            ToolButton {
                 text: header.pinned ? "★ Pinned" : "☆ Pin"
                 font.pixelSize: 12
                 implicitHeight: 26
                 onClicked: header.togglePinRequested()
+            }
+
+            ToolButton {
+                text: "⋯"
+                font.pixelSize: 14
+                implicitWidth: 26
+                implicitHeight: 26
+                onClicked: noteActionsMenu.popup()
+
+                Menu {
+                    id: noteActionsMenu
+                    MenuItem {
+                        text: "Save Version Checkpoint (Ctrl+Shift+S)"
+                        onTriggered: header.checkpointRequested()
+                    }
+                    MenuItem {
+                        text: "Export Self-Contained Markdown..."
+                        onTriggered: header.exportSelfContainedRequested()
+                    }
+                    MenuSeparator {}
+                    MenuItem {
+                        text: "Move Note to Trash"
+                        onTriggered: header.deleteNoteRequested()
+                    }
+                }
             }
         }
 

@@ -7,6 +7,8 @@ Item {
     property int blockIndex: -1
     property string markdownText: ""
     property int revision: 0
+    property int bodyFontSize: 15
+    property string dropCapSerif: "DejaVu Serif"
     property var canvas: null
 
     implicitHeight: dropCapItem.implicitHeight + 12
@@ -26,9 +28,9 @@ Item {
         markdownText: root.markdownText
         revision: root.revision
         fontFamily: Theme.fontUi
-        serifFontFamily: Theme.fontSerif
+        serifFontFamily: root.dropCapSerif
         monoFontFamily: Theme.fontMono
-        fontSize: 15
+        fontSize: root.bodyFontSize
         textColor: Theme.textPrimary
         accentColor: Theme.accent
         selectionColor: Theme.accentSoft

@@ -19,6 +19,8 @@ Rectangle {
     signal toggleSidebar()
     signal toggleNoteList()
     signal toggleRawMode()
+    signal historyRequested()
+    signal settingsRequested()
 
     Rectangle {
         anchors.left: parent.left
@@ -49,6 +51,23 @@ Rectangle {
         }
 
         Item { Layout.fillWidth: true }
+
+        ToolButton {
+            visible: bar.hasActiveNote
+            text: gitHistory.lastSnapshotLabel
+            font.pixelSize: 11
+            implicitHeight: 22
+            onClicked: bar.historyRequested()
+            ToolTip.visible: hovered
+            ToolTip.text: "Open Version History"
+        }
+
+        Label {
+            visible: bar.hasActiveNote
+            text: "·"
+            font.pixelSize: 11
+            color: Theme.textMuted
+        }
 
         ToolButton {
             visible: bar.hasActiveNote

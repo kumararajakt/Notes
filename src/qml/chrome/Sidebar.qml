@@ -10,6 +10,8 @@ Rectangle {
     property var orgDrag: null
 
     signal requestSwitchVault()
+    signal requestQuickSwitcher()
+    signal requestSettings()
     signal requestNewFolder(string parentFolder)
     signal requestRenameFolder(string relFolder)
 
@@ -223,6 +225,43 @@ Rectangle {
                 }
 
                 Item { height: 16 }
+            }
+        }
+
+        // Sidebar Footer: Quick Search & Settings
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 38
+            color: "transparent"
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: 1
+                color: Theme.borderSubtle
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                spacing: 4
+
+                ToolButton {
+                    Layout.fillWidth: true
+                    text: "Quick Jump (Ctrl+K)"
+                    font.pixelSize: 11
+                    implicitHeight: 28
+                    onClicked: sidebar.requestQuickSwitcher()
+                }
+
+                ToolButton {
+                    text: "Settings"
+                    font.pixelSize: 11
+                    implicitHeight: 28
+                    onClicked: sidebar.requestSettings()
+                }
             }
         }
     }

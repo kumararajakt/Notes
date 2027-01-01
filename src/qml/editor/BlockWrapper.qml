@@ -22,6 +22,8 @@ Item {
     property string taskBoardSummary: ""
     property var canvas: null
     property var dragCoordinator: null
+    property int bodyFontSize: 15
+    property string dropCapSerif: "DejaVu Serif"
 
     readonly property bool isMultiSelected: dragCoordinator ? dragCoordinator.isRowSelected(blockIndex) : false
     readonly property bool isBeingDragged: dragCoordinator ? dragCoordinator.isRowBeingDragged(blockIndex) : false
@@ -241,6 +243,8 @@ Item {
             blockIndex: wrapper.blockIndex
             markdownText: wrapper.markdownText
             revision: wrapper.revision
+            bodyFontSize: wrapper.bodyFontSize
+            dropCapSerif: wrapper.dropCapSerif
             canvas: wrapper.canvas
         }
     }
@@ -256,6 +260,7 @@ Item {
             listIndex: wrapper.listIndex
             checked: wrapper.checked
             dropCap: wrapper.dropCap
+            bodyFontSize: wrapper.bodyFontSize
             canvas: wrapper.canvas
         }
     }

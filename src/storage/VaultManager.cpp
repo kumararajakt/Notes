@@ -618,4 +618,31 @@ bool VaultManager::removeTagFromNote(const QString &relPath, const QString &tag)
     return changed ? saveNote(relPath, parsed.metadata, parsed.blocks) : true;
 }
 
+QVariantList VaultManager::searchQuick(const QString &query, int limit) const
+{
+    QVariantList out;
+    if (!m_index.isOpen()) {
+        return out;
+    }
+
+    NoteFilter filter;
+    filter.searchQuery = query.trimmed();
+    filter.sortOrder = NoteSortOrder::UpdatedDesc;
+
+    const QVector<IndexedNote> found = m_index.queryNotes(filter);
+    const int n = std::min(static_cast<int>(found.size()), std::max(1, limit));
+    for (int i = 0; i < n; ++i) {
+        const IndexedNote &item = found[i];
+        out.append(QVariantMap{
+            {QStringLiteral("relPath"), item.relPath},
+            {QStringLiteral("folder"), item.folder},
+            {QStringLiteral("title"), item.title},
+            {QStringLiteral("excerpt"), item.excerpt},
+            {QStringLiteral("tags"), item.tags},
+            {QStringLiteral("pinned"), item.pinned}
+        });
+    }
+    return out;
+}
+
 } // namespace notes
