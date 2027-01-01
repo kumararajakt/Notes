@@ -158,9 +158,13 @@ Rectangle {
                         }
                     }
 
-                    ToolTip.visible: fmtMA.containsMouse
-                    ToolTip.delay: 450
-                    ToolTip.text: fmtBtn.modelData.tip
+                    ToolTip {
+                        visible: fmtMA.containsMouse
+                        delay: 650
+                        y: -height - 10
+                        x: (parent.width - width) / 2
+                        text: fmtBtn.modelData.tip
+                    }
                 }
             }
 
@@ -229,9 +233,13 @@ Rectangle {
                         }
                     }
 
-                    ToolTip.visible: blkMA.containsMouse
-                    ToolTip.delay: 450
-                    ToolTip.text: blkBtn.modelData.tip
+                    ToolTip {
+                        visible: blkMA.containsMouse
+                        delay: 650
+                        y: -height - 10
+                        x: (parent.width - width) / 2
+                        text: blkBtn.modelData.tip
+                    }
                 }
             }
 
@@ -286,9 +294,13 @@ Rectangle {
                         onClicked: footbar.insertRichBlock(insBtn.modelData.action)
                     }
 
-                    ToolTip.visible: insMA.containsMouse
-                    ToolTip.delay: 450
-                    ToolTip.text: insBtn.modelData.tip
+                    ToolTip {
+                        visible: insMA.containsMouse
+                        delay: 650
+                        y: -height - 10
+                        x: (parent.width - width) / 2
+                        text: insBtn.modelData.tip
+                    }
                 }
             }
         }

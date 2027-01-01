@@ -37,8 +37,7 @@ Rectangle {
                     implicitWidth: 28
                     implicitHeight: 28
                     onClicked: pane.toggleSidebar()
-                    ToolTip.visible: hovered
-                    ToolTip.text: pane.showSidebar ? "Hide Sidebar (Ctrl+\\)" : "Show Sidebar (Ctrl+\\)"
+                    ToolTip { visible: parent.hovered; delay: 650; y: parent.height + 6; text: pane.showSidebar ? "Hide Sidebar (Ctrl+\\)" : "Show Sidebar (Ctrl+\\)" }
                 }
 
                 Label {
@@ -56,8 +55,7 @@ Rectangle {
                     font.pixelSize: 12
                     implicitHeight: 28
                     onClicked: pane.requestNewNote()
-                    ToolTip.visible: hovered
-                    ToolTip.text: "Create a new note (Ctrl+N)"
+                    ToolTip { visible: parent.hovered; delay: 650; y: parent.height + 6; text: "Create a new note (Ctrl+N)" }
                 }
             }
 

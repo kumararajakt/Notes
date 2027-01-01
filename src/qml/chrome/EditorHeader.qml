@@ -66,8 +66,7 @@ Rectangle {
                 implicitWidth: 26
                 implicitHeight: 26
                 onClicked: header.undoRequested()
-                ToolTip.visible: hovered
-                ToolTip.text: "Undo (Ctrl+Z)"
+                ToolTip { visible: parent.hovered; delay: 650; y: parent.height + 6; text: "Undo (Ctrl+Z)" }
             }
 
             ToolButton {
@@ -76,8 +75,7 @@ Rectangle {
                 implicitWidth: 26
                 implicitHeight: 26
                 onClicked: header.redoRequested()
-                ToolTip.visible: hovered
-                ToolTip.text: "Redo (Ctrl+Shift+Z)"
+                ToolTip { visible: parent.hovered; delay: 650; y: parent.height + 6; text: "Redo (Ctrl+Shift+Z)" }
             }
 
             ToolButton {
@@ -86,8 +84,7 @@ Rectangle {
                 implicitHeight: 26
                 checked: header.rawMarkdownMode
                 onClicked: header.toggleRawModeRequested()
-                ToolTip.visible: hovered
-                ToolTip.text: "Toggle Raw Markdown Source (Ctrl+Shift+M)"
+                ToolTip { visible: parent.hovered; delay: 650; y: parent.height + 6; text: "Toggle Raw Markdown Source (Ctrl+Shift+M)" }
             }
 
             ToolButton {
@@ -96,8 +93,7 @@ Rectangle {
                 font.pixelSize: 11
                 implicitHeight: 26
                 onClicked: header.historyRequested()
-                ToolTip.visible: hovered
-                ToolTip.text: "Open Version History"
+                ToolTip { visible: parent.hovered; delay: 650; y: parent.height + 6; text: "Open Version History" }
             }
 
             ToolButton {

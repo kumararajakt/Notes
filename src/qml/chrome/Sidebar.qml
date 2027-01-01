@@ -172,8 +172,7 @@ Rectangle {
                             implicitWidth: 24
                             implicitHeight: 24
                             onClicked: sidebar.requestNewFolder("")
-                            ToolTip.visible: hovered
-                            ToolTip.text: "New Folder"
+                            ToolTip { visible: parent.hovered; delay: 650; y: parent.height + 6; text: "New Folder" }
                         }
                     }
                 }

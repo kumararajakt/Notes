@@ -112,9 +112,13 @@ Rectangle {
                     }
                 }
 
-                ToolTip.visible: btnArea.containsMouse
-                ToolTip.delay: 450
-                ToolTip.text: btn.modelData.tip
+                ToolTip {
+                    visible: btnArea.containsMouse
+                    delay: 650
+                    y: -height - 8
+                    x: (parent.width - width) / 2
+                    text: btn.modelData.tip
+                }
             }
         }
     }
