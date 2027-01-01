@@ -26,6 +26,7 @@ bool Block::isTextBlock() const
     case BlockType::Divider:
     case BlockType::Image:
     case BlockType::TaskBoard:
+    case BlockType::Table:
         return false;
     }
     return false;
@@ -60,6 +61,11 @@ Block Block::makeDefault(BlockType type)
             makeCol(QStringLiteral("To Do")),
             makeCol(QStringLiteral("In Progress")),
             makeCol(QStringLiteral("Done"))
+        };
+    } else if (type == BlockType::Table) {
+        block.tableRows = {
+            {QStringLiteral("Column 1"), QStringLiteral("Column 2")},
+            {QStringLiteral(""), QStringLiteral("")}
         };
     }
 
@@ -123,6 +129,7 @@ QString blockTypeToString(BlockType type)
     case BlockType::Divider:      return QStringLiteral("divider");
     case BlockType::Image:        return QStringLiteral("image");
     case BlockType::TaskBoard:    return QStringLiteral("taskBoard");
+    case BlockType::Table:        return QStringLiteral("table");
     }
     return QStringLiteral("paragraph");
 }
@@ -140,6 +147,7 @@ BlockType blockTypeFromString(const QString &str)
     if (str == QLatin1String("divider"))      return BlockType::Divider;
     if (str == QLatin1String("image"))        return BlockType::Image;
     if (str == QLatin1String("taskBoard"))    return BlockType::TaskBoard;
+    if (str == QLatin1String("table"))        return BlockType::Table;
     return BlockType::Paragraph;
 }
 

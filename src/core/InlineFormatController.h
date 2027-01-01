@@ -28,9 +28,10 @@ class InlineFormatController : public QObject
     Q_PROPERTY(QColor highlightBackground READ highlightBackground WRITE setHighlightBackground NOTIFY themeChanged)
     Q_PROPERTY(QString monoFontFamily READ monoFontFamily WRITE setMonoFontFamily NOTIFY themeChanged)
 
-    // Live selection state for FloatingFormatBar
+    // Live selection state for FloatingFormatBar & FloatingFootbar
     Q_PROPERTY(bool selectionBold READ selectionBold NOTIFY selectionStateChanged)
     Q_PROPERTY(bool selectionItalic READ selectionItalic NOTIFY selectionStateChanged)
+    Q_PROPERTY(bool selectionUnderline READ selectionUnderline NOTIFY selectionStateChanged)
     Q_PROPERTY(bool selectionStrike READ selectionStrike NOTIFY selectionStateChanged)
     Q_PROPERTY(bool selectionCode READ selectionCode NOTIFY selectionStateChanged)
     Q_PROPERTY(bool selectionHighlight READ selectionHighlight NOTIFY selectionStateChanged)
@@ -41,7 +42,8 @@ public:
         PropInlineCode = QTextFormat::UserProperty + 101,
         PropHighlight = QTextFormat::UserProperty + 102,
         PropLinkHref = QTextFormat::UserProperty + 103,
-        PropTagChip = QTextFormat::UserProperty + 104
+        PropTagChip = QTextFormat::UserProperty + 104,
+        PropUnderline = QTextFormat::UserProperty + 105
     };
 
     explicit InlineFormatController(QObject *parent = nullptr);
@@ -82,6 +84,7 @@ public:
 
     bool selectionBold() const { return m_selBold; }
     bool selectionItalic() const { return m_selItalic; }
+    bool selectionUnderline() const { return m_selUnderline; }
     bool selectionStrike() const { return m_selStrike; }
     bool selectionCode() const { return m_selCode; }
     bool selectionHighlight() const { return m_selHighlight; }
@@ -91,6 +94,7 @@ public:
     Q_INVOKABLE void inspectSelection(int start, int end);
     Q_INVOKABLE void toggleBold(int start, int end);
     Q_INVOKABLE void toggleItalic(int start, int end);
+    Q_INVOKABLE void toggleUnderline(int start, int end);
     Q_INVOKABLE void toggleStrikethrough(int start, int end);
     Q_INVOKABLE void toggleInlineCode(int start, int end);
     Q_INVOKABLE void toggleHighlight(int start, int end);
@@ -123,6 +127,7 @@ private:
     struct FormatStyle {
         bool bold = false;
         bool italic = false;
+        bool underline = false;
         bool strike = false;
         bool code = false;
         bool highlight = false;
@@ -160,6 +165,7 @@ private:
 
     bool m_selBold = false;
     bool m_selItalic = false;
+    bool m_selUnderline = false;
     bool m_selStrike = false;
     bool m_selCode = false;
     bool m_selHighlight = false;

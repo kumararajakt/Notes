@@ -37,6 +37,7 @@ Item {
         if (blockType === "divider") return "divider"
         if (blockType === "image") return "image"
         if (blockType === "taskBoard") return "taskBoard"
+        if (blockType === "table") return "table"
         return "text"
     }
 
@@ -233,6 +234,7 @@ Item {
             if (wrapper.delegateCategory === "divider") return dividerComp
             if (wrapper.delegateCategory === "image") return imageComp
             if (wrapper.delegateCategory === "taskBoard") return taskBoardComp
+            if (wrapper.delegateCategory === "table") return tableComp
             return textComp
         }
     }
@@ -310,6 +312,15 @@ Item {
         id: taskBoardComp
         TaskBoardBlockDelegate {
             blockIndex: wrapper.blockIndex
+            canvas: wrapper.canvas
+        }
+    }
+
+    Component {
+        id: tableComp
+        TableBlockDelegate {
+            blockIndex: wrapper.blockIndex
+            revision: wrapper.revision
             canvas: wrapper.canvas
         }
     }

@@ -21,7 +21,8 @@ enum class BlockType {
     Code,
     Divider,
     Image,
-    TaskBoard
+    TaskBoard,
+    Table
 };
 
 struct TaskCard {
@@ -67,6 +68,9 @@ struct Block {
 
     // TaskBoard block payload
     QVector<TaskColumn> boardColumns;
+
+    // Table block payload (row 0 = header row, rows 1..N = body rows)
+    QVector<QStringList> tableRows;
 
     bool isTextBlock() const;
     bool isListBlock() const;

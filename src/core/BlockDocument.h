@@ -124,6 +124,14 @@ public:
     Q_INVOKABLE void deleteTaskCard(int row, int colIndex, int cardIndex);
     Q_INVOKABLE void moveTaskCard(int row, int fromCol, int fromCard, int toCol, int toCard);
 
+    // Table block mutations (all undoable)
+    Q_INVOKABLE QVariantList tableData(int row) const;
+    Q_INVOKABLE void setTableCell(int row, int tableRow, int tableCol, const QString &text);
+    Q_INVOKABLE void addTableRow(int row);
+    Q_INVOKABLE void addTableColumn(int row);
+    Q_INVOKABLE void deleteTableRow(int row, int tableRow);
+    Q_INVOKABLE void deleteTableColumn(int row, int tableCol);
+
     // Cross-widget drag-and-drop conversions (atomic undoable macros)
     Q_INVOKABLE bool moveChecklistBlockToTaskBoard(int checklistRow, int boardRow, int colIndex = 0);
     Q_INVOKABLE bool extractTaskCardToCanvas(int boardRow, int colIndex, int cardIndex, int targetInsertRow);
@@ -162,6 +170,7 @@ private:
     friend class MoveBlockRangeCommand;
     friend class UpdateImageCommand;
     friend class UpdateTaskBoardCommand;
+    friend class UpdateTableCommand;
 
     // Low-level internal operations called only by QUndoCommand subclasses
     void applyBlockTextInternal(int row, const QString &text, bool bumpRevision);

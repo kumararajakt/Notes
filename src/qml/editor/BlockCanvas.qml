@@ -17,8 +17,23 @@ Item {
     readonly property int gutterWidth: 52
 
     property int activeBlockIndex: -1
+    property string activeBlockType: "paragraph"
+    property bool activeDropCap: false
     property var activeTextEdit: null
     property var activeInlineCtrl: null
+
+    function syncActiveBlockMeta() {
+        if (activeBlockIndex >= 0 && activeBlockIndex < blockDocument.count) {
+            const item = listView.itemAtIndex(activeBlockIndex)
+            if (item) {
+                activeBlockType = item.blockType
+                activeDropCap = item.dropCap
+                return
+            }
+        }
+        activeBlockType = "paragraph"
+        activeDropCap = false
+    }
 
     // Slash menu coordination
     property bool slashMenuOpen: slashMenu.visible
@@ -71,6 +86,7 @@ Item {
         activeBlockIndex = row
         activeTextEdit = edit
         activeInlineCtrl = ctrl
+        syncActiveBlockMeta()
     }
 
     function openSlashMenu(blockIndex, query, px, py, replaceCurrent) {
@@ -165,12 +181,20 @@ Item {
         function onFocusBlockRequested(row, cursorPos) {
             canvas.focusBlock(row, cursorPos)
         }
+        function onDataChanged() {
+            canvas.syncActiveBlockMeta()
+        }
+        function onModelReset() {
+            canvas.syncActiveBlockMeta()
+        }
         function onNoteLoaded() {
             canvas.closeSlashMenu()
             canvas.hideFloatingBar()
             dragCoord.clearSelection()
             dragCoord.cancelDrag()
             listView.contentY = 0
+            canvas.activeBlockIndex = 0
+            canvas.syncActiveBlockMeta()
         }
     }
 
@@ -445,5 +469,19 @@ Item {
     // Floating Selection Format Toolbar
     FloatingFormatBar {
         id: floatingBar
+    }
+
+    // Floating Bottom Formatting & Insert Footbar
+    FloatingFootbar {
+        id: floatingFootbar
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 16
+        anchors.horizontalCenter: parent.horizontalCenter
+        canvas: canvas
+        activeEdit: canvas.activeTextEdit
+        activeController: canvas.activeInlineCtrl
+        activeBlockIndex: canvas.activeBlockIndex
+        activeBlockType: canvas.activeBlockType
+        activeDropCap: canvas.activeDropCap
     }
 }

@@ -160,6 +160,28 @@ int main() { return 0; }
         QCOMPARE(parsed.blocks.size(), 1);
         QCOMPARE(parsed.blocks[0].type, BlockType::Paragraph);
     }
+
+    void testTableRoundTrip()
+    {
+        const QString source = QStringLiteral(
+            "| Name | Role |\n"
+            "| --- | --- |\n"
+            "| Alice | Engineer |\n"
+            "| Bob | Designer |\n");
+
+        const ParsedNote parsed = MarkdownCodec::parse(source, QStringLiteral("Team"));
+        QCOMPARE(parsed.blocks.size(), 1);
+        QCOMPARE(parsed.blocks[0].type, BlockType::Table);
+        QCOMPARE(parsed.blocks[0].tableRows.size(), 3);
+        QCOMPARE(parsed.blocks[0].tableRows[0], QStringList({QStringLiteral("Name"), QStringLiteral("Role")}));
+        QCOMPARE(parsed.blocks[0].tableRows[2], QStringList({QStringLiteral("Bob"), QStringLiteral("Designer")}));
+
+        const QString serialized = MarkdownCodec::serialize(parsed.metadata, parsed.blocks);
+        const ParsedNote reparsed = MarkdownCodec::parse(serialized, QStringLiteral("Team"));
+        QCOMPARE(reparsed.blocks.size(), 1);
+        QCOMPARE(reparsed.blocks[0].type, BlockType::Table);
+        QCOMPARE(reparsed.blocks[0].tableRows, parsed.blocks[0].tableRows);
+    }
 };
 
 QTEST_MAIN(TestMarkdownCodec)

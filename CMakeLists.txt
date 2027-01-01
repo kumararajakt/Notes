@@ -101,11 +101,13 @@ set_source_files_properties(src/qml/editor/DragCoordinator.qml PROPERTIES QT_RES
 set_source_files_properties(src/qml/editor/BlockWrapper.qml PROPERTIES QT_RESOURCE_ALIAS BlockWrapper.qml)
 set_source_files_properties(src/qml/editor/SlashCommandMenu.qml PROPERTIES QT_RESOURCE_ALIAS SlashCommandMenu.qml)
 set_source_files_properties(src/qml/editor/FloatingFormatBar.qml PROPERTIES QT_RESOURCE_ALIAS FloatingFormatBar.qml)
+set_source_files_properties(src/qml/editor/FloatingFootbar.qml PROPERTIES QT_RESOURCE_ALIAS FloatingFootbar.qml)
 set_source_files_properties(src/qml/editor/RawMarkdownView.qml PROPERTIES QT_RESOURCE_ALIAS RawMarkdownView.qml)
 set_source_files_properties(src/qml/editor/blocks/TextBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS TextBlockDelegate.qml)
 set_source_files_properties(src/qml/editor/blocks/DropCapBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS DropCapBlockDelegate.qml)
 set_source_files_properties(src/qml/editor/blocks/ImageBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS ImageBlockDelegate.qml)
 set_source_files_properties(src/qml/editor/blocks/TaskBoardBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS TaskBoardBlockDelegate.qml)
+set_source_files_properties(src/qml/editor/blocks/TableBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS TableBlockDelegate.qml)
 set_source_files_properties(src/qml/editor/blocks/QuoteBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS QuoteBlockDelegate.qml)
 set_source_files_properties(src/qml/editor/blocks/CodeBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS CodeBlockDelegate.qml)
 set_source_files_properties(src/qml/editor/blocks/DividerBlockDelegate.qml PROPERTIES QT_RESOURCE_ALIAS DividerBlockDelegate.qml)
@@ -131,11 +133,13 @@ qt_add_qml_module(NotesApp
         src/qml/editor/BlockWrapper.qml
         src/qml/editor/SlashCommandMenu.qml
         src/qml/editor/FloatingFormatBar.qml
+        src/qml/editor/FloatingFootbar.qml
         src/qml/editor/RawMarkdownView.qml
         src/qml/editor/blocks/TextBlockDelegate.qml
         src/qml/editor/blocks/DropCapBlockDelegate.qml
         src/qml/editor/blocks/ImageBlockDelegate.qml
         src/qml/editor/blocks/TaskBoardBlockDelegate.qml
+        src/qml/editor/blocks/TableBlockDelegate.qml
         src/qml/editor/blocks/QuoteBlockDelegate.qml
         src/qml/editor/blocks/CodeBlockDelegate.qml
         src/qml/editor/blocks/DividerBlockDelegate.qml

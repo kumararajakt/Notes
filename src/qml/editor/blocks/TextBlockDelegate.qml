@@ -300,6 +300,11 @@ Item {
                         event.accepted = true
                         return
                     }
+                    if (event.key === Qt.Key_U && !shift) {
+                        inlineCtrl.toggleUnderline(edit.selectionStart, edit.selectionEnd)
+                        event.accepted = true
+                        return
+                    }
                     if (event.key === Qt.Key_X && shift) {
                         inlineCtrl.toggleStrikethrough(edit.selectionStart, edit.selectionEnd)
                         event.accepted = true

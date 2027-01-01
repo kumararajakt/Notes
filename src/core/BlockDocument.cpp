@@ -696,6 +696,84 @@ void BlockDocument::moveTaskCard(int row, int fromCol, int fromCard, int toCol, 
     m_undoStack.push(new UpdateTaskBoardCommand(this, m_blocks[row].id, m_blocks[row].boardColumns, std::move(next), QStringLiteral("Move Task")));
 }
 
+QVariantList BlockDocument::tableData(int row) const
+{
+    QVariantList out;
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::Table) {
+        return out;
+    }
+    for (const QStringList &r : m_blocks[row].tableRows) {
+        QVariantList cells;
+        for (const QString &c : r) {
+            cells.append(c);
+        }
+        out.append(QVariant::fromValue(cells));
+    }
+    return out;
+}
+
+void BlockDocument::setTableCell(int row, int tableRow, int tableCol, const QString &text)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::Table) return;
+    if (tableRow < 0 || tableRow >= m_blocks[row].tableRows.size() || tableCol < 0) return;
+
+    QVector<QStringList> next = m_blocks[row].tableRows;
+    while (next[tableRow].size() <= tableCol) {
+        next[tableRow].append(QString());
+    }
+    if (next[tableRow][tableCol] == text) return;
+    next[tableRow][tableCol] = text;
+
+    m_undoStack.push(new UpdateTableCommand(this, m_blocks[row].id, m_blocks[row].tableRows, std::move(next), QStringLiteral("Edit Table Cell")));
+}
+
+void BlockDocument::addTableRow(int row)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::Table) return;
+    QVector<QStringList> next = m_blocks[row].tableRows;
+    const int cols = next.isEmpty() ? 2 : std::max(1, static_cast<int>(next[0].size()));
+    QStringList newRow;
+    newRow.reserve(cols);
+    for (int i = 0; i < cols; ++i) newRow.append(QString());
+    next.append(std::move(newRow));
+
+    m_undoStack.push(new UpdateTableCommand(this, m_blocks[row].id, m_blocks[row].tableRows, std::move(next), QStringLiteral("Add Table Row")));
+}
+
+void BlockDocument::addTableColumn(int row)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::Table) return;
+    QVector<QStringList> next = m_blocks[row].tableRows;
+    if (next.isEmpty()) {
+        next.append({QStringLiteral("Column 1"), QStringLiteral("Column 2")});
+    } else {
+        for (int r = 0; r < next.size(); ++r) {
+            next[r].append(r == 0 ? QStringLiteral("Column %1").arg(next[0].size() + 1) : QString());
+        }
+    }
+    m_undoStack.push(new UpdateTableCommand(this, m_blocks[row].id, m_blocks[row].tableRows, std::move(next), QStringLiteral("Add Table Column")));
+}
+
+void BlockDocument::deleteTableRow(int row, int tableRow)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::Table) return;
+    if (tableRow <= 0 || tableRow >= m_blocks[row].tableRows.size() || m_blocks[row].tableRows.size() <= 2) return;
+    QVector<QStringList> next = m_blocks[row].tableRows;
+    next.removeAt(tableRow);
+    m_undoStack.push(new UpdateTableCommand(this, m_blocks[row].id, m_blocks[row].tableRows, std::move(next), QStringLiteral("Delete Table Row")));
+}
+
+void BlockDocument::deleteTableColumn(int row, int tableCol)
+{
+    if (row < 0 || row >= m_blocks.size() || m_blocks[row].type != BlockType::Table) return;
+    if (m_blocks[row].tableRows.isEmpty() || tableCol < 0 || m_blocks[row].tableRows[0].size() <= 1) return;
+    QVector<QStringList> next = m_blocks[row].tableRows;
+    for (QStringList &r : next) {
+        if (tableCol < r.size()) r.removeAt(tableCol);
+    }
+    m_undoStack.push(new UpdateTableCommand(this, m_blocks[row].id, m_blocks[row].tableRows, std::move(next), QStringLiteral("Delete Table Column")));
+}
+
 bool BlockDocument::moveChecklistBlockToTaskBoard(int checklistRow, int boardRow, int colIndex)
 {
     if (checklistRow < 0 || checklistRow >= m_blocks.size()
@@ -941,6 +1019,16 @@ void BlockDocument::recomputeWordCountAndInlineTags()
     static const QRegularExpression wsRe(QStringLiteral(R"(\s+)"));
 
     for (const Block &b : m_blocks) {
+        if (b.type == BlockType::Table) {
+            for (const QStringList &r : b.tableRows) {
+                for (const QString &cell : r) {
+                    if (!cell.trimmed().isEmpty()) {
+                        totalWords += cell.trimmed().split(wsRe, Qt::SkipEmptyParts).size();
+                    }
+                }
+            }
+            continue;
+        }
         if (b.type == BlockType::TaskBoard) {
             for (const TaskColumn &col : b.boardColumns) {
                 for (const TaskCard &card : col.cards) {

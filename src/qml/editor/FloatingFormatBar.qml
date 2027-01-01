@@ -54,12 +54,13 @@ Rectangle {
 
         Repeater {
             model: [
-                { key: "bold",      label: "B",  bold: true,  italic: false, strike: false, mono: false, tip: "Bold (Ctrl+B)" },
-                { key: "italic",    label: "I",  bold: false, italic: true,  strike: false, mono: false, tip: "Italic (Ctrl+I)" },
-                { key: "strike",    label: "S",  bold: false, italic: false, strike: true,  mono: false, tip: "Strikethrough (Ctrl+Shift+X)" },
-                { key: "code",      label: "<>", bold: false, italic: false, strike: false, mono: true,  tip: "Inline Code (Ctrl+`)" },
-                { key: "highlight", label: "HL", bold: true,  italic: false, strike: false, mono: false, tip: "Highlight (Ctrl+Shift+H)" },
-                { key: "link",      label: "Link", bold: false, italic: false, strike: false, mono: false, tip: "Link (Ctrl+K)" }
+                { key: "bold",      label: "B",  bold: true,  italic: false, under: false, strike: false, mono: false, tip: "Bold (Ctrl+B)" },
+                { key: "italic",    label: "I",  bold: false, italic: true,  under: false, strike: false, mono: false, tip: "Italic (Ctrl+I)" },
+                { key: "underline", label: "U",  bold: false, italic: false, under: true,  strike: false, mono: false, tip: "Underline (Ctrl+U)" },
+                { key: "strike",    label: "S",  bold: false, italic: false, under: false, strike: true,  mono: false, tip: "Strikethrough (Ctrl+Shift+X)" },
+                { key: "code",      label: "<>", bold: false, italic: false, under: false, strike: false, mono: true,  tip: "Inline Code (Ctrl+`)" },
+                { key: "highlight", label: "HL", bold: true,  italic: false, under: false, strike: false, mono: false, tip: "Highlight (Ctrl+Shift+H)" },
+                { key: "link",      label: "Link", bold: false, italic: false, under: false, strike: false, mono: false, tip: "Link (Ctrl+K)" }
             ]
 
             delegate: Rectangle {
@@ -69,6 +70,7 @@ Rectangle {
                     if (!bar.targetController) return false
                     if (modelData.key === "bold") return bar.targetController.selectionBold
                     if (modelData.key === "italic") return bar.targetController.selectionItalic
+                    if (modelData.key === "underline") return bar.targetController.selectionUnderline
                     if (modelData.key === "strike") return bar.targetController.selectionStrike
                     if (modelData.key === "code") return bar.targetController.selectionCode
                     if (modelData.key === "highlight") return bar.targetController.selectionHighlight
@@ -88,6 +90,7 @@ Rectangle {
                     font.pixelSize: 12
                     font.bold: btn.modelData.bold
                     font.italic: btn.modelData.italic
+                    font.underline: btn.modelData.under
                     font.strikeout: btn.modelData.strike
                     color: btn.isActive ? Theme.accent : Theme.textPrimary
                 }
@@ -101,6 +104,7 @@ Rectangle {
                         const k = btn.modelData.key
                         if (k === "bold") bar.applyFormat((s, e) => bar.targetController.toggleBold(s, e))
                         else if (k === "italic") bar.applyFormat((s, e) => bar.targetController.toggleItalic(s, e))
+                        else if (k === "underline") bar.applyFormat((s, e) => bar.targetController.toggleUnderline(s, e))
                         else if (k === "strike") bar.applyFormat((s, e) => bar.targetController.toggleStrikethrough(s, e))
                         else if (k === "code") bar.applyFormat((s, e) => bar.targetController.toggleInlineCode(s, e))
                         else if (k === "highlight") bar.applyFormat((s, e) => bar.targetController.toggleHighlight(s, e))

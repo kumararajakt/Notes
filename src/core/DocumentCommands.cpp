@@ -253,6 +253,8 @@ ConvertBlockTypeCommand::ConvertBlockTypeCommand(BlockDocument *doc,
         m_after.codeLanguage = newCodeLang;
     } else if (newType == BlockType::TaskBoard && m_after.boardColumns.isEmpty()) {
         m_after.boardColumns = Block::makeDefault(BlockType::TaskBoard).boardColumns;
+    } else if (newType == BlockType::Table && m_after.tableRows.isEmpty()) {
+        m_after.tableRows = Block::makeDefault(BlockType::Table).tableRows;
     }
 }
 
@@ -490,6 +492,41 @@ void UpdateTaskBoardCommand::redo()
     if (row >= 0) {
         Block b = m_doc->blockAt(row);
         b.boardColumns = m_newColumns;
+        m_doc->replaceBlockInternal(row, b);
+    }
+}
+
+// --- UpdateTableCommand ---
+
+UpdateTableCommand::UpdateTableCommand(BlockDocument *doc,
+                                       uint64_t blockId,
+                                       QVector<QStringList> oldRows,
+                                       QVector<QStringList> newRows,
+                                       const QString &label)
+    : QUndoCommand(label)
+    , m_doc(doc)
+    , m_blockId(blockId)
+    , m_oldRows(std::move(oldRows))
+    , m_newRows(std::move(newRows))
+{
+}
+
+void UpdateTableCommand::undo()
+{
+    const int row = m_doc->findRowByBlockId(m_blockId);
+    if (row >= 0) {
+        Block b = m_doc->blockAt(row);
+        b.tableRows = m_oldRows;
+        m_doc->replaceBlockInternal(row, b);
+    }
+}
+
+void UpdateTableCommand::redo()
+{
+    const int row = m_doc->findRowByBlockId(m_blockId);
+    if (row >= 0) {
+        Block b = m_doc->blockAt(row);
+        b.tableRows = m_newRows;
         m_doc->replaceBlockInternal(row, b);
     }
 }

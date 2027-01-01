@@ -659,6 +659,11 @@ void DropCapParagraphItem::keyPressEvent(QKeyEvent *event)
             rebuildLayout();
             event->accept();
             return;
+        case Qt::Key_U:
+            m_formatCtrl.toggleUnderline(selectionStart(), selectionEnd());
+            rebuildLayout();
+            event->accept();
+            return;
         case Qt::Key_QuoteLeft:
             m_formatCtrl.toggleInlineCode(selectionStart(), selectionEnd());
             rebuildLayout();

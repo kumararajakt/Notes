@@ -18,6 +18,7 @@ struct InlineRun {
     QString text;
     bool bold = false;
     bool italic = false;
+    bool underline = false;
     bool strike = false;
     bool code = false;
     bool highlight = false;
@@ -28,6 +29,7 @@ struct InlineParseState {
     QVector<InlineRun> runs;
     int boldDepth = 0;
     int italicDepth = 0;
+    int underlineDepth = 0;
     int strikeDepth = 0;
     int codeDepth = 0;
     int highlightDepth = 0;
@@ -42,6 +44,7 @@ struct InlineParseState {
         r.text = text;
         r.bold = boldDepth > 0;
         r.italic = italicDepth > 0;
+        r.underline = underlineDepth > 0;
         r.strike = strikeDepth > 0;
         r.code = codeDepth > 0;
         r.highlight = highlightDepth > 0;
@@ -100,6 +103,13 @@ int onInlineText(MD_TEXTTYPE type, const MD_CHAR *text, MD_SIZE size, void *user
         st->append(QStringLiteral("\n"));
     } else if (type == MD_TEXT_SOFTBR) {
         st->append(QStringLiteral(" "));
+    } else if (type == MD_TEXT_HTML) {
+        const QString tag = QString::fromUtf8(text, static_cast<qsizetype>(size)).trimmed().toLower();
+        if (tag == QLatin1String("<u>")) {
+            ++st->underlineDepth;
+        } else if (tag == QLatin1String("</u>")) {
+            st->underlineDepth = std::max(0, st->underlineDepth - 1);
+        }
     } else {
         st->append(QString::fromUtf8(text, static_cast<qsizetype>(size)));
     }
@@ -132,7 +142,7 @@ QVector<InlineRun> parseInlineRuns(const QString &markdown)
         InlineParseState st;
         MD_PARSER parser{};
         parser.abi_version = 0;
-        parser.flags = MD_FLAG_STRIKETHROUGH | MD_FLAG_HIGHLIGHT | MD_FLAG_NOINDENTEDCODEBLOCKS | MD_FLAG_NOHTML;
+        parser.flags = MD_FLAG_STRIKETHROUGH | MD_FLAG_HIGHLIGHT | MD_FLAG_NOINDENTEDCODEBLOCKS | MD_FLAG_NOHTMLBLOCKS;
         parser.enter_block = onInlineEnterBlock;
         parser.leave_block = onInlineLeaveBlock;
         parser.enter_span = onInlineEnterSpan;
@@ -284,6 +294,10 @@ QTextCharFormat InlineFormatController::buildCharFormat(const FormatStyle &style
     if (style.italic) {
         fmt.setFontItalic(true);
     }
+    if (style.underline) {
+        fmt.setFontUnderline(true);
+        fmt.setProperty(PropUnderline, true);
+    }
     if (style.strike) {
         fmt.setFontStrikeOut(true);
     }
@@ -312,6 +326,7 @@ InlineFormatController::FormatStyle InlineFormatController::extractStyle(const Q
     FormatStyle s;
     s.bold = fmt.fontWeight() >= QFont::Bold;
     s.italic = fmt.fontItalic();
+    s.underline = fmt.boolProperty(PropUnderline);
     s.strike = fmt.fontStrikeOut();
     s.code = fmt.boolProperty(PropInlineCode);
     s.highlight = fmt.boolProperty(PropHighlight);
@@ -337,6 +352,7 @@ void InlineFormatController::hydrateFromMarkdown(const QString &md)
             FormatStyle st;
             st.bold = r.bold;
             st.italic = r.italic;
+            st.underline = r.underline;
             st.strike = r.strike;
             st.code = r.code;
             st.highlight = r.highlight;
@@ -469,6 +485,7 @@ QString InlineFormatController::serializeRange(int fromPos, int toPos) const
             } else {
                 if (seg.style.bold)      wrapped = QStringLiteral("**") + wrapped + QStringLiteral("**");
                 if (seg.style.italic)    wrapped = QLatin1Char('*') + wrapped + QLatin1Char('*');
+                if (seg.style.underline) wrapped = QStringLiteral("<u>") + wrapped + QStringLiteral("</u>");
                 if (seg.style.strike)    wrapped = QStringLiteral("~~") + wrapped + QStringLiteral("~~");
                 if (seg.style.highlight) wrapped = QStringLiteral("==") + wrapped + QStringLiteral("==");
             }
@@ -505,7 +522,7 @@ QVariantMap InlineFormatController::splitMarkdownAt(int cursorPos) const
 
 void InlineFormatController::inspectSelection(int start, int end)
 {
-    bool bold = false, italic = false, strike = false, code = false, highlight = false;
+    bool bold = false, italic = false, underline = false, strike = false, code = false, highlight = false;
     QString href;
 
     if (m_doc && m_doc->characterCount() > 1) {
@@ -522,16 +539,18 @@ void InlineFormatController::inspectSelection(int start, int end)
         const FormatStyle st = extractStyle(c.charFormat());
         bold = st.bold;
         italic = st.italic;
+        underline = st.underline;
         strike = st.strike;
         code = st.code;
         highlight = st.highlight;
         href = st.linkHref;
     }
 
-    if (bold != m_selBold || italic != m_selItalic || strike != m_selStrike
-        || code != m_selCode || highlight != m_selHighlight || href != m_selLinkHref) {
+    if (bold != m_selBold || italic != m_selItalic || underline != m_selUnderline
+        || strike != m_selStrike || code != m_selCode || highlight != m_selHighlight || href != m_selLinkHref) {
         m_selBold = bold;
         m_selItalic = italic;
+        m_selUnderline = underline;
         m_selStrike = strike;
         m_selCode = code;
         m_selHighlight = highlight;
@@ -572,6 +591,31 @@ void InlineFormatController::toggleItalic(int start, int end)
     QTextCharFormat fmt;
     fmt.setFontItalic(next);
     c.mergeCharFormat(fmt);
+    m_isApplyingInternal = false;
+
+    inspectSelection(start, end);
+    emitEditedMarkdown();
+}
+
+void InlineFormatController::toggleUnderline(int start, int end)
+{
+    if (!m_doc || start == end) return;
+    inspectSelection(start, end);
+    const bool next = !m_selUnderline;
+
+    m_isApplyingInternal = true;
+    QTextCursor c(m_doc);
+    c.setPosition(std::min(start, end));
+    c.setPosition(std::max(start, end), QTextCursor::KeepAnchor);
+    QTextCharFormat fmt = c.charFormat();
+    const bool hasLink = !fmt.stringProperty(PropLinkHref).isEmpty();
+    fmt.setFontUnderline(next || hasLink);
+    if (next) {
+        fmt.setProperty(PropUnderline, true);
+    } else {
+        fmt.clearProperty(PropUnderline);
+    }
+    c.setCharFormat(fmt);
     m_isApplyingInternal = false;
 
     inspectSelection(start, end);

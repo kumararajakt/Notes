@@ -133,8 +133,12 @@ private slots:
         QCOMPARE(split.value(QStringLiteral("after")).toString(),
                  QStringLiteral("*italic* `code` ==mark== ~~old~~ [Qt](https://qt.io)"));
 
-        // Toggle bold on "Hello"
+        // Toggle bold & underline on "Hello"
         ctrl.toggleBold(0, 5);
+        QVERIFY(ctrl.serializeMarkdown().startsWith(QStringLiteral("**Hello** **bold**")));
+        ctrl.toggleUnderline(0, 5);
+        QVERIFY(ctrl.serializeMarkdown().startsWith(QStringLiteral("<u>**Hello**</u> **bold**")));
+        ctrl.toggleUnderline(0, 5);
         QVERIFY(ctrl.serializeMarkdown().startsWith(QStringLiteral("**Hello** **bold**")));
 
         // Apply link to "Hello"
@@ -324,6 +328,31 @@ private slots:
         doc.undo();
         QCOMPARE(doc.rowCount(), 2);
         QCOMPARE(doc.blockAt(1).boardColumns[0].cards.size(), 1);
+    }
+
+    void testTableMutationsAndUndoRedo()
+    {
+        BlockDocument doc;
+        doc.loadFromMarkdown(QStringLiteral("Intro\n"));
+        const int tblRow = doc.insertBlockAfter(0, QStringLiteral("table"));
+        QCOMPARE(doc.blockAt(tblRow).type, BlockType::Table);
+        QCOMPARE(doc.blockAt(tblRow).tableRows.size(), 2);
+
+        doc.setTableCell(tblRow, 1, 0, QStringLiteral("Item A"));
+        doc.addTableRow(tblRow);
+        doc.addTableColumn(tblRow);
+        QCOMPARE(doc.blockAt(tblRow).tableRows.size(), 3);
+        QCOMPARE(doc.blockAt(tblRow).tableRows[0].size(), 3);
+        QCOMPARE(doc.blockAt(tblRow).tableRows[1][0], QStringLiteral("Item A"));
+
+        const QString md = doc.toRawMarkdown();
+        QVERIFY(md.contains(QStringLiteral("| Column 1 | Column 2 | Column 3 |")));
+        QVERIFY(md.contains(QStringLiteral("| Item A |")));
+
+        doc.undo(); // undo add column
+        QCOMPARE(doc.blockAt(tblRow).tableRows[0].size(), 2);
+        doc.undo(); // undo add row
+        QCOMPARE(doc.blockAt(tblRow).tableRows.size(), 2);
     }
 };
 

@@ -262,4 +262,23 @@ private:
     QVector<TaskColumn> m_newColumns;
 };
 
+class UpdateTableCommand : public QUndoCommand
+{
+public:
+    UpdateTableCommand(BlockDocument *doc,
+                       uint64_t blockId,
+                       QVector<QStringList> oldRows,
+                       QVector<QStringList> newRows,
+                       const QString &label = QStringLiteral("Edit Table"));
+
+    void undo() override;
+    void redo() override;
+
+private:
+    BlockDocument *m_doc;
+    uint64_t m_blockId;
+    QVector<QStringList> m_oldRows;
+    QVector<QStringList> m_newRows;
+};
+
 } // namespace notes

@@ -211,6 +211,13 @@ struct ParserState {
     ActiveImage currentSpanImage;
     int codeSpanDepth = 0;
 
+    // Table accumulator
+    bool inTable = false;
+    bool inTableCell = false;
+    QVector<QStringList> tableRows;
+    QStringList currentTableRow;
+    QString currentTableCell;
+
     void flushActiveBlock()
     {
         if (!hasActiveBlock) {
@@ -266,6 +273,10 @@ struct ParserState {
 
     void appendTextToActive(const QString &text)
     {
+        if (inTableCell) {
+            currentTableCell.append(text);
+            return;
+        }
         if (imageSpanDepth > 0) {
             currentSpanImage.alt.append(text);
             return;
@@ -374,6 +385,25 @@ int onEnterBlock(MD_BLOCKTYPE type, void *detail, void *userdata)
         break;
     }
 
+    case MD_BLOCK_TABLE: {
+        st->flushActiveBlock();
+        st->inTable = true;
+        st->tableRows.clear();
+        break;
+    }
+
+    case MD_BLOCK_TR: {
+        st->currentTableRow.clear();
+        break;
+    }
+
+    case MD_BLOCK_TH:
+    case MD_BLOCK_TD: {
+        st->inTableCell = true;
+        st->currentTableCell.clear();
+        break;
+    }
+
     default:
         break;
     }
@@ -433,6 +463,33 @@ int onLeaveBlock(MD_BLOCKTYPE type, void * /*detail*/, void *userdata)
                 st->blocks.back().imageAlign = align;
             }
         }
+        break;
+    }
+
+    case MD_BLOCK_TH:
+    case MD_BLOCK_TD: {
+        st->inTableCell = false;
+        st->currentTableRow.append(st->currentTableCell.trimmed());
+        st->currentTableCell.clear();
+        break;
+    }
+
+    case MD_BLOCK_TR: {
+        if (!st->currentTableRow.isEmpty()) {
+            st->tableRows.append(st->currentTableRow);
+            st->currentTableRow.clear();
+        }
+        break;
+    }
+
+    case MD_BLOCK_TABLE: {
+        st->inTable = false;
+        if (!st->tableRows.isEmpty()) {
+            Block tbl = Block::makeDefault(BlockType::Table);
+            tbl.tableRows = st->tableRows;
+            st->blocks.append(std::move(tbl));
+        }
+        st->tableRows.clear();
         break;
     }
 
@@ -670,6 +727,17 @@ ParsedNote MarkdownCodec::parse(QStringView markdown, const QString &fallbackTit
             continue;
         }
 
+        if (b.type == BlockType::Table) {
+            for (const QStringList &row : b.tableRows) {
+                for (const QString &cell : row) {
+                    if (!cell.trimmed().isEmpty()) {
+                        plainParts.append(stripInlineMarkdown(cell));
+                    }
+                }
+            }
+            continue;
+        }
+
         if (b.type == BlockType::Code) {
             if (!b.markdownText.isEmpty()) {
                 plainParts.append(b.markdownText);
@@ -846,6 +914,41 @@ QString MarkdownCodec::serialize(const NoteMetadata &metadata, const QVector<Blo
             }
             out += QStringLiteral("```");
             break;
+
+        case BlockType::Table: {
+            const int rowCount = static_cast<int>(b.tableRows.size());
+            int colCount = 0;
+            for (const QStringList &r : b.tableRows) {
+                colCount = std::max(colCount, static_cast<int>(r.size()));
+            }
+            if (rowCount == 0 || colCount == 0) {
+                out += QStringLiteral("| Column 1 | Column 2 |\n| --- | --- |\n|  |  |");
+                break;
+            }
+            auto escapeCell = [](QString c) {
+                c.replace(QLatin1Char('|'), QStringLiteral("\\|"));
+                c.replace(QLatin1Char('\n'), QLatin1Char(' '));
+                return c;
+            };
+            auto formatRow = [&](const QStringList &r) {
+                QString line = QStringLiteral("|");
+                for (int c = 0; c < colCount; ++c) {
+                    const QString val = (c < r.size()) ? escapeCell(r[c]) : QString();
+                    line += QStringLiteral(" ") + val + QStringLiteral(" |");
+                }
+                return line;
+            };
+            out += formatRow(b.tableRows[0]) + QLatin1Char('\n');
+            QString sep = QStringLiteral("|");
+            for (int c = 0; c < colCount; ++c) {
+                sep += QStringLiteral(" --- |");
+            }
+            out += sep;
+            for (int r = 1; r < rowCount; ++r) {
+                out += QLatin1Char('\n') + formatRow(b.tableRows[r]);
+            }
+            break;
+        }
         }
     }
 
@@ -984,8 +1087,8 @@ QString MarkdownCodec::stripInlineMarkdown(QStringView markdown)
     // [label](url) -> label
     static const QRegularExpression linkRe(QStringLiteral(R"(\[([^\]]+)\]\([^)]+\))"));
     s.replace(linkRe, QStringLiteral(R"(\1)"));
-    // Remove **, *, ~~, ==, `
-    static const QRegularExpression markersRe(QStringLiteral(R"(\*\*|\*|~~|==|`)"));
+    // Remove **, *, ~~, ==, `, <u>, </u>
+    static const QRegularExpression markersRe(QStringLiteral(R"(\*\*|\*|~~|==|`|<\/?u>)"));
     s.remove(markersRe);
     return s.simplified();
 }
@@ -1013,6 +1116,10 @@ QString MarkdownCodec::buildExcerpt(const QVector<Block> &blocks, int maxChars)
                 }
             }
             parts.append(QStringLiteral("Task Board (%1/%2 done)").arg(doneCards).arg(totalCards));
+            continue;
+        }
+        if (b.type == BlockType::Table) {
+            parts.append(QStringLiteral("Table (%1 rows)").arg(b.tableRows.size()));
             continue;
         }
         if (b.isTextBlock() && !b.markdownText.trimmed().isEmpty()) {
