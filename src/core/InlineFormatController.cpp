@@ -64,7 +64,9 @@ int onInlineEnterSpan(MD_SPANTYPE type, void *detail, void *userdata)
     case MD_SPAN_EM:     ++st->italicDepth; break;
     case MD_SPAN_DEL:    ++st->strikeDepth; break;
     case MD_SPAN_CODE:   ++st->codeDepth; break;
+#ifdef MD_FLAG_HIGHLIGHT
     case MD_SPAN_MARK:   ++st->highlightDepth; break;
+#endif
     case MD_SPAN_A: {
         const auto *a = static_cast<const MD_SPAN_A_DETAIL *>(detail);
         QString href;
@@ -87,7 +89,9 @@ int onInlineLeaveSpan(MD_SPANTYPE type, void *, void *userdata)
     case MD_SPAN_EM:     st->italicDepth = std::max(0, st->italicDepth - 1); break;
     case MD_SPAN_DEL:    st->strikeDepth = std::max(0, st->strikeDepth - 1); break;
     case MD_SPAN_CODE:   st->codeDepth = std::max(0, st->codeDepth - 1); break;
+#ifdef MD_FLAG_HIGHLIGHT
     case MD_SPAN_MARK:   st->highlightDepth = std::max(0, st->highlightDepth - 1); break;
+#endif
     case MD_SPAN_A:
         if (!st->linkStack.isEmpty()) st->linkStack.removeLast();
         break;
@@ -142,7 +146,10 @@ QVector<InlineRun> parseInlineRuns(const QString &markdown)
         InlineParseState st;
         MD_PARSER parser{};
         parser.abi_version = 0;
-        parser.flags = MD_FLAG_STRIKETHROUGH | MD_FLAG_HIGHLIGHT | MD_FLAG_NOINDENTEDCODEBLOCKS | MD_FLAG_NOHTMLBLOCKS;
+        parser.flags = MD_FLAG_STRIKETHROUGH | MD_FLAG_NOINDENTEDCODEBLOCKS | MD_FLAG_NOHTMLBLOCKS;
+#ifdef MD_FLAG_HIGHLIGHT
+        parser.flags |= MD_FLAG_HIGHLIGHT;
+#endif
         parser.enter_block = onInlineEnterBlock;
         parser.leave_block = onInlineLeaveBlock;
         parser.enter_span = onInlineEnterSpan;

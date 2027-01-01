@@ -521,9 +521,11 @@ int onEnterSpan(MD_SPANTYPE type, void *detail, void *userdata)
     case MD_SPAN_DEL:
         st->appendTextToActive(QStringLiteral("~~"));
         break;
+#ifdef MD_FLAG_HIGHLIGHT
     case MD_SPAN_MARK:
         st->appendTextToActive(QStringLiteral("=="));
         break;
+#endif
     case MD_SPAN_CODE:
         ++st->codeSpanDepth;
         st->appendTextToActive(QStringLiteral("`"));
@@ -593,9 +595,11 @@ int onLeaveSpan(MD_SPANTYPE type, void * /*detail*/, void *userdata)
     case MD_SPAN_DEL:
         st->appendTextToActive(QStringLiteral("~~"));
         break;
+#ifdef MD_FLAG_HIGHLIGHT
     case MD_SPAN_MARK:
         st->appendTextToActive(QStringLiteral("=="));
         break;
+#endif
     case MD_SPAN_CODE:
         if (st->codeSpanDepth > 0) {
             --st->codeSpanDepth;
@@ -674,9 +678,11 @@ ParsedNote MarkdownCodec::parse(QStringView markdown, const QString &fallbackTit
     parser.abi_version = 0;
     parser.flags = MD_FLAG_TASKLISTS
                  | MD_FLAG_STRIKETHROUGH
-                 | MD_FLAG_HIGHLIGHT
                  | MD_FLAG_PERMISSIVEAUTOLINKS
                  | MD_FLAG_TABLES;
+#ifdef MD_FLAG_HIGHLIGHT
+    parser.flags |= MD_FLAG_HIGHLIGHT;
+#endif
     parser.enter_block = onEnterBlock;
     parser.leave_block = onLeaveBlock;
     parser.enter_span = onEnterSpan;
