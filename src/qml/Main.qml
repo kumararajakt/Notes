@@ -108,6 +108,12 @@ ApplicationWindow {
                 onTriggered: root.showSidebar = !root.showSidebar
             }
             Platform.MenuItem {
+                text: qsTr("Show Note &List")
+                checkable: true
+                checked: root.showNoteList
+                onTriggered: root.showNoteList = !root.showNoteList
+            }
+            Platform.MenuItem {
                 text: qsTr("&Toggle Sidebar")
                 shortcut: "F11"
                 onTriggered: root.toggleFocusMode()
@@ -130,6 +136,7 @@ ApplicationWindow {
     }
 
     property bool showSidebar: true
+    property bool showNoteList: true
     property bool rawMarkdownMode: false
     property int readingWidth: 740
     property int bodyFontSize: 15
@@ -470,6 +477,7 @@ ApplicationWindow {
             // Pane 2: Note List & Live Search
             NoteListPane {
                 id: noteListPane
+                visible: root.showNoteList
                 activeNotePath: blockDocument.relPath
                 showSidebar: root.showSidebar
                 orgDrag: orgDrag
