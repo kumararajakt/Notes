@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+GenericName=Notes
+Comment=Private plain-text Markdown notes with a WYSIWYG block editor
+Exec=notes
+Icon=notes
+Terminal=false
+Categories=Office;Utility;TextEditor;
+Keywords=markdown;notes;writing;kanban;editor;
+MimeType=text/markdown;
+StartupWMClass=notes

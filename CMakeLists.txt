@@ -80,6 +80,13 @@ qt_add_executable(NotesApp
     src/main.cpp
 )
 
+qt_add_resources(NotesApp "notes_assets"
+    PREFIX "/"
+    BASE "resources"
+    FILES
+        resources/icons/notes.svg
+)
+
 set_target_properties(NotesApp PROPERTIES
     OUTPUT_NAME "notes"
     MACOSX_BUNDLE TRUE
@@ -115,6 +122,7 @@ set_source_files_properties(src/qml/overlays/ImageLightbox.qml PROPERTIES QT_RES
 set_source_files_properties(src/qml/overlays/VersionHistoryDrawer.qml PROPERTIES QT_RESOURCE_ALIAS VersionHistoryDrawer.qml)
 set_source_files_properties(src/qml/overlays/QuickSwitcherDialog.qml PROPERTIES QT_RESOURCE_ALIAS QuickSwitcherDialog.qml)
 set_source_files_properties(src/qml/overlays/SettingsDialog.qml PROPERTIES QT_RESOURCE_ALIAS SettingsDialog.qml)
+set_source_files_properties(src/qml/overlays/AboutDialog.qml PROPERTIES QT_RESOURCE_ALIAS AboutDialog.qml)
 
 qt_add_qml_module(NotesApp
     URI Notes
@@ -147,6 +155,7 @@ qt_add_qml_module(NotesApp
         src/qml/overlays/VersionHistoryDrawer.qml
         src/qml/overlays/QuickSwitcherDialog.qml
         src/qml/overlays/SettingsDialog.qml
+        src/qml/overlays/AboutDialog.qml
 )
 
 target_link_libraries(NotesApp PRIVATE
@@ -163,4 +172,19 @@ target_link_libraries(NotesApp PRIVATE
 include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)
+endif()
+
+# Desktop & Icon install rules
+include(GNUInstallDirs)
+install(TARGETS NotesApp
+    BUNDLE DESTINATION .
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+if(UNIX AND NOT APPLE)
+    install(FILES resources/notes.desktop
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
+    )
+    install(FILES resources/icons/notes.svg
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+    )
 endif()

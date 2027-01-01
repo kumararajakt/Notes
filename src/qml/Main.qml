@@ -133,6 +133,16 @@ ApplicationWindow {
                 onTriggered: root.openVersionHistory()
             }
         }
+
+        Platform.Menu {
+            title: qsTr("&Help")
+
+            Platform.MenuItem {
+                text: qsTr("&About Notes")
+                role: Platform.MenuItem.AboutRole
+                onTriggered: aboutDialog.open()
+            }
+        }
     }
 
     property bool showSidebar: true
@@ -671,5 +681,10 @@ ApplicationWindow {
     // Full-window Image Lightbox Overlay
     ImageLightbox {
         id: imageLightbox
+    }
+
+    // Help -> About Dialog
+    AboutDialog {
+        id: aboutDialog
     }
 }

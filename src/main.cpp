@@ -14,6 +14,7 @@
 #include <QDir>
 #include <QFont>
 #include <QFontDatabase>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQmlEngine>
@@ -27,6 +28,8 @@ int main(int argc, char *argv[])
     app.setApplicationName(QStringLiteral("Notes"));
     app.setApplicationDisplayName(QStringLiteral("Notes"));
     app.setApplicationVersion(QStringLiteral("0.1.0"));
+    app.setDesktopFileName(QStringLiteral("notes"));
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/notes.svg")));
 
     // Respect user override if set; otherwise use Fusion so native OS palette is honored cleanly.
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
