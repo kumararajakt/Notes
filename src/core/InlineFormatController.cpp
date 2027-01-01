@@ -113,6 +113,12 @@ int onInlineText(MD_TEXTTYPE type, const MD_CHAR *text, MD_SIZE size, void *user
             ++st->underlineDepth;
         } else if (tag == QLatin1String("</u>")) {
             st->underlineDepth = std::max(0, st->underlineDepth - 1);
+#ifndef MD_FLAG_HIGHLIGHT
+        } else if (tag == QLatin1String("<mark>")) {
+            ++st->highlightDepth;
+        } else if (tag == QLatin1String("</mark>")) {
+            st->highlightDepth = std::max(0, st->highlightDepth - 1);
+#endif
         }
     } else {
         st->append(QString::fromUtf8(text, static_cast<qsizetype>(size)));
@@ -142,7 +148,32 @@ QVector<InlineRun> parseInlineRuns(const QString &markdown)
         }
 
         // Prevent md4c from interpreting a literal leading "# " or "- " inside a text block as block syntax
+#ifndef MD_FLAG_HIGHLIGHT
+        QString processedLine;
+        processedLine.reserve(line.size());
+        bool inCodeSpan = false;
+        for (qsizetype i = 0; i < line.size(); ++i) {
+            if (line[i] == QLatin1Char('`')) {
+                inCodeSpan = !inCodeSpan;
+                processedLine.append(line[i]);
+                continue;
+            }
+            if (!inCodeSpan && i + 1 < line.size() && line[i] == QLatin1Char('=') && line[i + 1] == QLatin1Char('=')) {
+                const qsizetype closeIdx = line.indexOf(QLatin1String("=="), i + 2);
+                if (closeIdx > i + 2) {
+                    processedLine.append(QStringLiteral("<mark>"));
+                    processedLine.append(line.mid(i + 2, closeIdx - (i + 2)));
+                    processedLine.append(QStringLiteral("</mark>"));
+                    i = closeIdx + 1;
+                    continue;
+                }
+            }
+            processedLine.append(line[i]);
+        }
+        const QByteArray utf8 = processedLine.toUtf8();
+#else
         const QByteArray utf8 = line.toUtf8();
+#endif
         InlineParseState st;
         MD_PARSER parser{};
         parser.abi_version = 0;
