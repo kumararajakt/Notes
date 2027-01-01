@@ -14,7 +14,6 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS
     QuickControls2
     QuickLayouts
     QuickDialogs2
-    QuickEffects
     Sql
     Concurrent
     Widgets
@@ -164,7 +163,6 @@ target_link_libraries(NotesApp PRIVATE
     Qt6::QuickControls2
     Qt6::QuickLayouts
     Qt6::QuickDialogs2
-    Qt6::QuickEffects
     Qt6::Widgets
 )
 
@@ -188,3 +186,18 @@ if(UNIX AND NOT APPLE)
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
     )
 endif()
+
+# CPack configuration (Debian .deb & tarballs)
+set(CPACK_PACKAGE_NAME "notes")
+set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Private plain-text Markdown notes with a WYSIWYG block editor")
+set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/kumararajakt/Notes")
+set(CPACK_PACKAGE_CONTACT "kumararajakt <https://github.com/kumararajakt/Notes>")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "kumararajakt <https://github.com/kumararajakt/Notes>")
+set(CPACK_DEBIAN_PACKAGE_SECTION "editors")
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_PACKAGE_DEPENDS
+    "qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-dialogs, qml6-module-qt-labs-platform, libqt6sql6-sqlite"
+)
+set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+include(CPack)

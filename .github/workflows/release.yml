@@ -1,0 +1,185 @@
+name: Build & Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-and-test:
+    name: Build & Unit Tests (Debian Trixie)
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config git ca-certificates \
+            qt6-base-dev qt6-declarative-dev libmd4c-dev libsqlite3-dev libqt6sql6-sqlite
+
+      - uses: actions/checkout@v4
+
+      - name: Configure & Build
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+          cmake --build build
+
+      - name: Run CTest
+        run: ctest --test-dir build --output-on-failure
+
+  package-debian:
+    name: Debian (.deb)
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    container:
+      image: debian:trixie
+    steps:
+      - name: Install packaging dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config dpkg-dev file \
+            qt6-base-dev qt6-declarative-dev libmd4c-dev libsqlite3-dev libqt6sql6-sqlite
+
+      - uses: actions/checkout@v4
+
+      - name: Build & Package .deb
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
+          cmake --build build
+          cpack --config build/CPackConfig.cmake -G DEB -B dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notes-debian-deb
+          path: dist/*.deb
+
+  package-archlinux:
+    name: Arch Linux (.pkg.tar.zst)
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    container:
+      image: archlinux:latest
+    steps:
+      - name: Install Arch build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel cmake ninja pkgconf git qt6-base qt6-declarative qt6-svg md4c sqlite
+
+      - uses: actions/checkout@v4
+
+      - name: Build Arch package
+        run: |
+          useradd -m builder
+          chown -R builder:builder .
+          su builder -c "NOTES_SOURCE_DIR=$PWD makepkg -D packaging/arch -f --noconfirm"
+          mkdir -p dist
+          cp packaging/arch/*.pkg.tar.zst dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notes-archlinux-pkg
+          path: dist/*.pkg.tar.zst
+
+  package-appimage:
+    name: AppImage (.AppImage)
+    runs-on: ubuntu-24.04
+    needs: build-and-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build pkg-config libmd4c-dev libsqlite3-dev fuse libfuse2
+
+      - name: Install Qt 6.8
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          modules: 'qtshadertools'
+
+      - name: Build & Install to AppDir
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
+          cmake --build build
+          DESTDIR=$PWD/AppDir cmake --install build
+
+      - name: Download linuxdeploy & Qt plugin
+        run: |
+          curl -L -o linuxdeploy-x86_64.AppImage \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -L -o linuxdeploy-plugin-qt-x86_64.AppImage \
+            https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x linuxdeploy-x86_64.AppImage linuxdeploy-plugin-qt-x86_64.AppImage
+
+      - name: Create AppImage
+        env:
+          QML_SOURCES_PATHS: ${{ github.workspace }}/src/qml
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          ./linuxdeploy-x86_64.AppImage \
+            --appdir AppDir \
+            --plugin qt \
+            --desktop-file AppDir/usr/share/applications/notes.desktop \
+            --icon-file AppDir/usr/share/icons/hicolor/scalable/apps/notes.svg \
+            --output appimage
+          mkdir -p dist
+          mv Notes*.AppImage dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notes-appimage
+          path: dist/*.AppImage
+
+  package-flatpak:
+    name: Flatpak (.flatpak)
+    runs-on: ubuntu-24.04
+    needs: build-and-test
+    container:
+      image: ubuntu:24.04
+      options: --privileged
+    steps:
+      - name: Install Flatpak tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            flatpak flatpak-builder ca-certificates git
+
+      - uses: actions/checkout@v4
+
+      - name: Add Flathub & KDE 6.8 Runtime
+        run: |
+          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install -y --noninteractive flathub org.kde.Platform//6.8 org.kde.Sdk//6.8
+
+      - name: Build Flatpak bundle
+        run: |
+          flatpak-builder --repo=repo --force-clean build-flatpak \
+            packaging/flatpak/io.github.kumararajakt.Notes.yml
+          mkdir -p dist
+          flatpak build-bundle repo dist/Notes-x86_64.flatpak io.github.kumararajakt.Notes
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notes-flatpak
+          path: dist/*.flatpak
+
+  release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: [package-debian, package-archlinux, package-appimage, package-flatpak]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*

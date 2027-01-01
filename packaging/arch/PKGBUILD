@@ -1,0 +1,36 @@
+# Maintainer: kumararajakt <https://github.com/kumararajakt/Notes>
+pkgname=notes-md
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Private plain-text Markdown notes with a WYSIWYG block editor"
+arch=('x86_64')
+url="https://github.com/kumararajakt/Notes"
+license=('MIT')
+depends=(
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-svg'
+  'md4c'
+  'sqlite'
+)
+makedepends=(
+  'cmake'
+  'ninja'
+  'pkgconf'
+)
+optdepends=(
+  'git: optional local version history'
+)
+
+build() {
+  local src_root="${NOTES_SOURCE_DIR:-$startdir/../..}"
+  cmake -B build -S "$src_root" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}
