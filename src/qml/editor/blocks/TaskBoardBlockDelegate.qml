@@ -20,7 +20,9 @@ Item {
     property int dropTargetCol: -1
     property int dropTargetCard: -1
 
-    implicitHeight: boardFrame.implicitHeight + 14
+    implicitHeight: boardFrame.implicitHeight + 34
+
+    HoverHandler { id: boardHover }
 
     function focusAt() {
         boardFrame.forceActiveFocus()
@@ -173,7 +175,14 @@ Item {
         radius: Theme.radiusMedium
         color: Theme.isDark ? Qt.darker(Theme.canvasBg, 1.08) : Qt.darker(Theme.canvasBg, 1.02)
         border.width: 1
-        border.color: Theme.borderSubtle
+        border.color: boardFrame.activeFocus ? Theme.accent : Theme.borderSubtle
+
+        Keys.onPressed: function(event) {
+            if (boardFrame.activeFocus && (event.key === Qt.Key_Backspace || event.key === Qt.Key_Delete)) {
+                blockDocument.deleteBlock(root.blockIndex)
+                event.accepted = true
+            }
+        }
 
         Flickable {
             id: flick
@@ -627,6 +636,34 @@ Item {
                 color: Theme.textPrimary
                 elide: Text.ElideRight
             }
+        }
+    }
+
+    // Subtle board controls shown on hover
+    RowLayout {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: boardFrame.bottom
+        anchors.topMargin: 4
+        opacity: boardHover.hovered ? 1.0 : 0.0
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+        spacing: 6
+
+        ToolButton {
+            text: "+ Column"
+            font.pixelSize: 11
+            implicitHeight: 24
+            onClicked: boardModel.addColumn("New Column")
+        }
+
+        Item { Layout.fillWidth: true }
+
+        ToolButton {
+            text: "Delete Board"
+            font.pixelSize: 11
+            implicitHeight: 24
+            onClicked: blockDocument.deleteBlock(root.blockIndex)
         }
     }
 }
