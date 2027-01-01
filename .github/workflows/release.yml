@@ -17,7 +17,8 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build pkg-config git ca-certificates \
-            qt6-base-dev qt6-declarative-dev libmd4c-dev libsqlite3-dev libqt6sql6-sqlite
+            qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev \
+            libxkbcommon-dev libgl-dev libmd4c-dev libsqlite3-dev libqt6sql6-sqlite
 
       - uses: actions/checkout@v4
 
@@ -41,7 +42,8 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build pkg-config dpkg-dev file \
-            qt6-base-dev qt6-declarative-dev libmd4c-dev libsqlite3-dev libqt6sql6-sqlite
+            qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev \
+            libxkbcommon-dev libgl-dev libmd4c-dev libsqlite3-dev libqt6sql6-sqlite
 
       - uses: actions/checkout@v4
 
