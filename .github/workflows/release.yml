@@ -122,6 +122,10 @@ jobs:
           QML_SOURCES_PATHS: ${{ github.workspace }}/src/qml
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
+          rm -f "$QT_ROOT_DIR/plugins/sqldrivers/libqsqlmimer.so" \
+                "$QT_ROOT_DIR/plugins/sqldrivers/libqsqlodbc.so" \
+                "$QT_ROOT_DIR/plugins/sqldrivers/libqsqlpsql.so" \
+                "$QT_ROOT_DIR/plugins/sqldrivers/libqsqlmysql.so"
           ./linuxdeploy-x86_64.AppImage \
             --appdir AppDir \
             --plugin qt \
@@ -148,7 +152,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            flatpak flatpak-builder elfutils ca-certificates git
+            flatpak flatpak-builder elfutils librsvg2-common ca-certificates git
 
       - uses: actions/checkout@v4
 
