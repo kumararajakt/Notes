@@ -241,21 +241,14 @@ Item {
                 }
             }
 
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.LeftButton
-                propagateComposedEvents: true
-                onClicked: function(mouse) {
-                    if (mouse.modifiers & Qt.ControlModifier) {
-                        const pos = edit.positionAt(mouse.x, mouse.y)
-                        const href = inlineCtrl.linkAtPosition(pos)
-                        if (href.length > 0) {
-                            Qt.openUrlExternally(href)
-                            mouse.accepted = true
-                            return
-                        }
+            TapHandler {
+                acceptedModifiers: Qt.ControlModifier
+                onTapped: function(eventPoint) {
+                    const pos = edit.positionAt(eventPoint.position.x, eventPoint.position.y)
+                    const href = inlineCtrl.linkAtPosition(pos)
+                    if (href.length > 0) {
+                        Qt.openUrlExternally(href)
                     }
-                    mouse.accepted = false
                 }
             }
 
