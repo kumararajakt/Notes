@@ -126,7 +126,6 @@ set_source_files_properties(src/qml/overlays/AboutDialog.qml PROPERTIES QT_RESOU
 qt_add_qml_module(NotesApp
     URI Notes
     VERSION 1.0
-    RESOURCE_PREFIX /
     QML_FILES
         src/qml/Main.qml
         src/qml/theme/Theme.qml
