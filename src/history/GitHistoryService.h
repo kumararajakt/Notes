@@ -1,10 +1,12 @@
 #pragma once
 
+#include <QFutureSynchronizer>
 #include <QMutex>
 #include <QObject>
 #include <QString>
 #include <QTimer>
 #include <QVariantList>
+#include <atomic>
 
 namespace notes {
 
@@ -25,7 +27,7 @@ class GitHistoryService : public QObject
 
 public:
     explicit GitHistoryService(VaultManager *vault, QObject *parent = nullptr);
-    ~GitHistoryService() override = default;
+    ~GitHistoryService() override;
 
     bool gitAvailable() const { return m_gitAvailable; }
     bool enabled() const { return m_enabled; }
@@ -92,6 +94,8 @@ private:
 
     QTimer m_autoSnapshotTimer;
     mutable QMutex m_gitMutex;
+    QFutureSynchronizer<void> m_futures;
+    std::atomic<bool> m_shuttingDown{false};
 };
 
 } // namespace notes

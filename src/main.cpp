@@ -10,10 +10,10 @@
 #include "storage/TagTreeModel.h"
 #include "storage/VaultManager.h"
 
+#include <QApplication>
 #include <QDir>
 #include <QFont>
 #include <QFontDatabase>
-#include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQmlEngine>
@@ -22,7 +22,7 @@
 
 int main(int argc, char *argv[])
 {
-    QGuiApplication app(argc, argv);
+    QApplication app(argc, argv);
     app.setOrganizationName(QStringLiteral("Notes"));
     app.setApplicationName(QStringLiteral("Notes"));
     app.setApplicationDisplayName(QStringLiteral("Notes"));

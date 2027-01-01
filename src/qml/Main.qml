@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs
+import Qt.labs.platform as Platform
 import Notes 1.0
 
 ApplicationWindow {
@@ -14,6 +15,125 @@ ApplicationWindow {
     visible: true
     title: blockDocument.hasNote && blockDocument.title.length > 0 ? (blockDocument.title + " — Notes") : "Notes"
     color: Theme.windowBg
+
+    Platform.MenuBar {
+        id: nativeMenuBar
+
+        Platform.Menu {
+            title: qsTr("&File")
+
+            Platform.MenuItem {
+                text: qsTr("&New Note")
+                shortcut: "Ctrl+N"
+                onTriggered: root.createNewNote()
+            }
+            Platform.MenuItem {
+                text: qsTr("New &Folder...")
+                onTriggered: {
+                    newFolderDialog.parentFolder = ""
+                    newFolderDialog.open()
+                }
+            }
+            Platform.MenuSeparator {}
+            Platform.MenuItem {
+                text: qsTr("&Open Vault...")
+                shortcut: "Ctrl+O"
+                onTriggered: vaultPickerDialog.open()
+            }
+            Platform.MenuSeparator {}
+            Platform.MenuItem {
+                text: qsTr("&Save")
+                shortcut: "Ctrl+S"
+                enabled: blockDocument.hasNote
+                onTriggered: {
+                    if (root.rawMarkdownMode) rawMarkdownView.commitToDocument()
+                    blockDocument.saveNow()
+                }
+            }
+            Platform.MenuItem {
+                text: qsTr("Save Version &Checkpoint")
+                shortcut: "Ctrl+Shift+S"
+                enabled: blockDocument.hasNote
+                onTriggered: root.saveVersionCheckpoint()
+            }
+            Platform.MenuItem {
+                text: qsTr("&Export Self-Contained Markdown...")
+                enabled: blockDocument.hasNote
+                onTriggered: root.openSelfContainedExport()
+            }
+            Platform.MenuSeparator {}
+            Platform.MenuItem {
+                text: qsTr("&Settings...")
+                shortcut: "Ctrl+,"
+                role: Platform.MenuItem.PreferencesRole
+                onTriggered: settingsDialog.open()
+            }
+            Platform.MenuSeparator {}
+            Platform.MenuItem {
+                text: qsTr("&Quit")
+                shortcut: "Ctrl+Q"
+                role: Platform.MenuItem.QuitRole
+                onTriggered: Qt.quit()
+            }
+        }
+
+        Platform.Menu {
+            title: qsTr("&Edit")
+
+            Platform.MenuItem {
+                text: qsTr("&Undo")
+                enabled: blockDocument.canUndo && !root.rawMarkdownMode
+                onTriggered: blockDocument.undo()
+            }
+            Platform.MenuItem {
+                text: qsTr("&Redo")
+                enabled: blockDocument.canRedo && !root.rawMarkdownMode
+                onTriggered: blockDocument.redo()
+            }
+        }
+
+        Platform.Menu {
+            title: qsTr("&View")
+
+            Platform.MenuItem {
+                text: qsTr("&Quick Switcher...")
+                shortcut: "Ctrl+K"
+                onTriggered: quickSwitcher.open()
+            }
+            Platform.MenuSeparator {}
+            Platform.MenuItem {
+                text: qsTr("Show &Sidebar")
+                checkable: true
+                checked: root.showSidebar
+                onTriggered: root.showSidebar = !root.showSidebar
+            }
+            Platform.MenuItem {
+                text: qsTr("Show Note &List")
+                checkable: true
+                checked: root.showNoteList
+                onTriggered: root.showNoteList = !root.showNoteList
+            }
+            Platform.MenuItem {
+                text: qsTr("&Focus Mode")
+                shortcut: "F11"
+                onTriggered: root.toggleFocusMode()
+            }
+            Platform.MenuSeparator {}
+            Platform.MenuItem {
+                text: qsTr("Raw &Markdown Source")
+                shortcut: "Ctrl+Shift+M"
+                checkable: true
+                checked: root.rawMarkdownMode
+                enabled: blockDocument.hasNote
+                onTriggered: root.toggleRawMarkdownMode()
+            }
+            Platform.MenuItem {
+                text: qsTr("Version &History")
+                enabled: blockDocument.hasNote
+                onTriggered: root.openVersionHistory()
+            }
+        }
+    }
 
     property bool showSidebar: true
     property bool showNoteList: true
@@ -194,6 +314,14 @@ ApplicationWindow {
         onActivated: root.createNewNote()
     }
     Shortcut {
+        sequences: [StandardKey.Open]
+        onActivated: vaultPickerDialog.open()
+    }
+    Shortcut {
+        sequences: [StandardKey.Quit]
+        onActivated: Qt.quit()
+    }
+    Shortcut {
         sequence: "Ctrl+\\"
         onActivated: root.toggleFocusMode()
     }
@@ -338,7 +466,6 @@ ApplicationWindow {
                 SplitView.minimumWidth: 180
                 SplitView.maximumWidth: 360
 
-                onRequestSwitchVault: vaultPickerDialog.open()
                 onRequestQuickSwitcher: quickSwitcher.open()
                 onRequestSettings: settingsDialog.open()
                 onRequestNewFolder: function(parentFolder) {

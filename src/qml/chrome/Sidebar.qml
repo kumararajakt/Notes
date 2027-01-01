@@ -9,7 +9,6 @@ Rectangle {
 
     property var orgDrag: null
 
-    signal requestSwitchVault()
     signal requestQuickSwitcher()
     signal requestSettings()
     signal requestNewFolder(string parentFolder)
@@ -39,16 +38,6 @@ Rectangle {
                     font.weight: Font.DemiBold
                     color: Theme.textPrimary
                     elide: Text.ElideRight
-                }
-
-                ToolButton {
-                    id: vaultSwitchBtn
-                    text: "Switch"
-                    font.pixelSize: 11
-                    implicitHeight: 26
-                    onClicked: sidebar.requestSwitchVault()
-                    ToolTip.visible: hovered
-                    ToolTip.text: "Open another Vault folder (" + vaultManager.vaultPath + ")"
                 }
             }
 

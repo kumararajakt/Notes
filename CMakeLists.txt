@@ -17,6 +17,7 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS
     QuickEffects
     Sql
     Concurrent
+    Widgets
 )
 
 find_package(PkgConfig REQUIRED)
@@ -153,6 +154,7 @@ target_link_libraries(NotesApp PRIVATE
     Qt6::QuickLayouts
     Qt6::QuickDialogs2
     Qt6::QuickEffects
+    Qt6::Widgets
 )
 
 # Automated Testing

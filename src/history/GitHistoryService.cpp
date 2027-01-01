@@ -42,6 +42,13 @@ GitHistoryService::GitHistoryService(VaultManager *vault, QObject *parent)
     }
 }
 
+GitHistoryService::~GitHistoryService()
+{
+    m_shuttingDown.store(true, std::memory_order_relaxed);
+    m_autoSnapshotTimer.stop();
+    m_futures.waitForFinished();
+}
+
 void GitHistoryService::syncVaultState()
 {
     m_autoSnapshotTimer.stop();
@@ -258,15 +265,18 @@ void GitHistoryService::createSnapshot(const QString &label)
         return;
     }
     setBusy(true);
-    (void)QtConcurrent::run([this, label]() {
+    m_futures.addFuture(QtConcurrent::run([this, label]() {
+        if (m_shuttingDown.load(std::memory_order_relaxed)) return;
         const bool ok = createSnapshotSync(label);
+        if (m_shuttingDown.load(std::memory_order_relaxed)) return;
         QMetaObject::invokeMethod(this, [this, ok]() {
+            if (m_shuttingDown.load(std::memory_order_relaxed)) return;
             setBusy(false);
             if (ok && !m_lastModifiedNoteRelPath.isEmpty()) {
                 loadHistoryForNote(m_lastModifiedNoteRelPath);
             }
         }, Qt::QueuedConnection);
-    });
+    }));
 }
 
 void GitHistoryService::notifyNoteSaved(const QString &relPath)
@@ -338,14 +348,17 @@ void GitHistoryService::loadHistoryForNote(const QString &relPath)
     }
 
     setBusy(true);
-    (void)QtConcurrent::run([this, relPath]() {
+    m_futures.addFuture(QtConcurrent::run([this, relPath]() {
+        if (m_shuttingDown.load(std::memory_order_relaxed)) return;
         const QVariantList list = fetchHistorySync(relPath);
+        if (m_shuttingDown.load(std::memory_order_relaxed)) return;
         QMetaObject::invokeMethod(this, [this, list]() {
+            if (m_shuttingDown.load(std::memory_order_relaxed)) return;
             m_noteHistory = list;
             emit noteHistoryChanged();
             setBusy(false);
         }, Qt::QueuedConnection);
-    });
+    }));
 }
 
 QString GitHistoryService::fetchDiffSync(const QString &relPath, const QString &commitHash) const
@@ -391,14 +404,17 @@ void GitHistoryService::loadDiffForCommit(const QString &relPath, const QString 
     }
 
     setBusy(true);
-    (void)QtConcurrent::run([this, relPath, commitHash]() {
+    m_futures.addFuture(QtConcurrent::run([this, relPath, commitHash]() {
+        if (m_shuttingDown.load(std::memory_order_relaxed)) return;
         const QString diff = fetchDiffSync(relPath, commitHash);
+        if (m_shuttingDown.load(std::memory_order_relaxed)) return;
         QMetaObject::invokeMethod(this, [this, diff]() {
+            if (m_shuttingDown.load(std::memory_order_relaxed)) return;
             m_selectedDiff = diff;
             emit selectedDiffChanged();
             setBusy(false);
         }, Qt::QueuedConnection);
-    });
+    }));
 }
 
 QString GitHistoryService::fetchFileAtCommitSync(const QString &relPath, const QString &commitHash) const
