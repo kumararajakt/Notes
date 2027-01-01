@@ -148,7 +148,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            flatpak flatpak-builder ca-certificates git
+            flatpak flatpak-builder elfutils ca-certificates git
 
       - uses: actions/checkout@v4
 

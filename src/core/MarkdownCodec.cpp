@@ -535,7 +535,9 @@ int onEnterSpan(MD_SPANTYPE type, void *detail, void *userdata)
         ActiveLink link;
         if (a) {
             link.href = mdAttrToQString(a->href);
-            link.isAutolink = (a->is_autolink != 0);
+            if constexpr (requires(const MD_SPAN_A_DETAIL *d) { d->is_autolink; }) {
+                link.isAutolink = (a->is_autolink != 0);
+            }
         }
         st->linkStack.append(link);
         if (!link.isAutolink) {
